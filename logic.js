@@ -217,13 +217,13 @@ const bezHacku = (t) => norm(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 export const najdiZakaznika = (stav, jmeno) => Object.keys(stav.zakaznici).find((id) => norm(stav.zakaznici[id].jmeno) === norm(jmeno)) || null;
 export const zakaznikSlibu = (stav, s) => (stav.zakaznici[s.zakaznik] ? s.zakaznik : najdiZakaznika(stav, s.jmeno));
 
-// Zákazníci odpovídající textu; bez textu ti, co brali naposledy.
+// Zákazníci odpovídající textu, napřed ti, jejichž jméno tak začíná; bez textu ti, co brali naposledy.
 export function nabidni(stav, text, kolik = 5) {
   const naposled = {};
   for (const s of Object.values(stav.sliby)) { const id = zakaznikSlibu(stav, s); if (id) naposled[id] = Math.max(naposled[id] || 0, s.vytvoreno || 0); }
-  const q = bezHacku(text);
+  const q = bezHacku(text), zacina = (z) => (q && bezHacku(z.jmeno).split(/\s+/).some((x, i, v) => v.slice(i).join(' ').startsWith(q)) ? 1 : 0);
   return Object.entries(stav.zakaznici).filter(([, z]) => !q || bezHacku(z.jmeno).includes(q))
-    .sort((a, b) => (naposled[b[0]] || 0) - (naposled[a[0]] || 0) || a[1].jmeno.localeCompare(b[1].jmeno, 'cs')).slice(0, kolik);
+    .sort((a, b) => zacina(b[1]) - zacina(a[1]) || (naposled[b[0]] || 0) - (naposled[a[0]] || 0) || a[1].jmeno.localeCompare(b[1].jmeno, 'cs')).slice(0, kolik);
 }
 
 // Uloží zákazníka podle jména: existujícího doplní, nového založí pod novyId.

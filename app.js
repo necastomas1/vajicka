@@ -522,7 +522,8 @@ const volbyLidi = (v) => `<option value="">Vyber jméno</option>` + [...new Set(
 /* ---------- formulář slibu ---------- */
 function kresliNabidku() {
   const t = $('jmeno').value, presne = najdiZakaznika(stav, t);
-  $('nabidka').innerHTML = presne ? '' : nabidni(stav, t).map(([id, z]) => `<button type="button" data-vyber="${e(id)}">${e(z.jmeno)}</button>`).join('');
+  const v = presne ? [] : nabidni(stav, t, Infinity), dalsi = v.length - 5;
+  $('nabidka').innerHTML = v.slice(0, 5).map(([id, z]) => `<button type="button" data-vyber="${e(id)}">${e(z.jmeno)}</button>`).join('') + (dalsi > 0 ? `<p class="mut" style="width:100%;font-size:14px;margin:4px 0 0">${t.trim() ? `Další shody: ${cislo(dalsi)}. Piš dál a nabídka se zúží.` : `Další zákazníky (${cislo(dalsi)}) najdeš, když začneš psát jméno.`}</p>` : '');
 }
 function vyberZakaznika(id) {
   const z = stav.zakaznici[id]; if (!z) return;
