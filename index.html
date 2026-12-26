@@ -45,8 +45,8 @@ button:disabled{opacity:.45;cursor:default}
 
 <main id="login" hidden>
   <div class="hero"><div class="w"><h1>Rodinná vajíčka</h1>
-    <p id="loginT" style="margin-top:8px">Zadej rodinné heslo. Telefon si ho bude pamatovat.</p>
-    <form id="fLogin"><input id="heslo" type="password" autocomplete="current-password" aria-label="Rodinné heslo" required><button>Přihlásit</button></form>
+    <p id="loginT" style="margin-top:8px">Přihlas se rodinným účtem. Stačí jednou, zařízení si to zapamatuje.</p>
+    <form id="fLogin" style="flex-direction:column"><input id="email" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="E-mail" aria-label="Rodinný e-mail" required><input id="heslo" type="password" autocomplete="current-password" placeholder="Heslo" aria-label="Rodinné heslo" required><button>Přihlásit</button></form>
     <p id="loginE" role="alert" style="margin-top:10px;font-weight:600"></p></div></div>
 </main>
 <main id="cekani"><div class="hero"><div class="w"><h1>Rodinná vajíčka</h1><p id="cekT" style="margin-top:8px">Načítám…</p></div></div></main>

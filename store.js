@@ -1,5 +1,5 @@
 // Ukládání dat: sdílená databáze Firebase, nebo zkušební režim v prohlížeči.
-import { firebaseConfig, rodinnyEmail } from './config.js';
+import { firebaseConfig } from './config.js';
 import { dnes, vychoziStav, uklid } from './logic.js';
 
 export const zkusebni = !firebaseConfig;
@@ -28,7 +28,7 @@ async function otevriFirebase(data, prihlaseni, chyba) {
     }, chyba);
   });
   return {
-    prihlas: (heslo) => f.signInWithEmailAndPassword(auth, rodinnyEmail, heslo),
+    prihlas: (email, heslo) => f.signInWithEmailAndPassword(auth, email, heslo),
     odhlas: () => f.signOut(auth),
     // Transakce: když dva slibují naráz, druhý se spočítá znovu z čerstvých dat.
     archiv: async () => Object.fromEntries((await f.getDocs(f.collection(db, 'archiv'))).docs.map((x) => [x.id, x.data()])),

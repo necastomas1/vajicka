@@ -42,7 +42,7 @@ function toast(text, vratit) {
 function popisChyby(x) {
   const k = x?.code || '';
   if (x?.pro === 'uzivatel') return x.message;
-  if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(k)) return 'Heslo nesedí.';
+  if (/invalid-email|invalid-credential|wrong-password|user-not-found|invalid-login/.test(k)) return 'E-mail nebo heslo nesedí.';
   if (/too-many/.test(k)) return 'Moc pokusů. Zkus to za chvíli.';
   if (/permission-denied/.test(k)) return 'Databáze tenhle účet nepouští. Zkontroluj UID v pravidlech Firebase.';
   if (/unavailable|network|offline/.test(k + (x?.message || '')) || !navigator.onLine) return 'Není připojení k internetu, nic se neuložilo.';
@@ -748,7 +748,7 @@ $('ja').onchange = () => { nastavJa($('ja').value); toast('Uloženo pro tenhle t
 $('odhlasit').hidden = zkusebni; $('odhlasit').onclick = () => sklad.odhlas();
 $('fLogin').onsubmit = async (ev) => {
   ev.preventDefault(); $('loginE').textContent = '';
-  try { await sklad.prihlas($('heslo').value); $('heslo').value = ''; } catch (x) { $('loginE').textContent = popisChyby(x).replace(', nic se neuložilo', ''); }
+  try { const email = $('email').value.trim(); await sklad.prihlas(email, $('heslo').value); $('heslo').value = ''; pamet.set('email', email); } catch (x) { $('loginE').textContent = popisChyby(x).replace(', nic se neuložilo', ''); }
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { kresli(); dopisOpakovane(); } });
 setInterval(() => { if (!document.activeElement?.matches('input,select')) kresli(); }, 6e5);
@@ -761,6 +761,7 @@ async function dopisOpakovane() {
   try { await sklad.zmen((st) => st); } catch (x) { console.error(x); } finally { dopisuje = false; }
 }
 $('zk').hidden = !zkusebni;
+$('email').value = pamet.get('email') || '';
 nactiNaftu().then((n) => { if (!n || (naftaAuto && n.den < naftaAuto.den)) return; naftaAuto = n; pamet.set('nafta', JSON.stringify(n)); if (stav && !document.activeElement?.matches('input,select,textarea')) kresli(); });
 try {
   sklad = await otevri({

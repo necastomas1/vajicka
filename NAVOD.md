@@ -6,7 +6,7 @@ Názvy tlačítek ve Firebase a na GitHubu se můžou časem mírně lišit.
 
 1. Otevři https://console.firebase.google.com, přihlas se Google účtem a založ projekt, třeba `vajicka`. Google Analytics nepotřebuješ. Zůstaň na bezplatném tarifu Spark.
 2. **Authentication** → Get started → zapni **Email/Password**.
-3. V záložce **Users** přidej uživatele `rodina@example.com` a zvol dlouhé rodinné heslo. E-mail nemusí existovat, heslo nikam nepiš do souborů.
+3. V záložce **Users** přidej společný rodinný účet: e-mail a dlouhé heslo. Ani jedno nepiš do souborů. V **Settings → User actions** vypni zakládání a mazání účtů.
 4. U uživatele zkopíruj **User UID**.
 5. **Firestore Database** → Create database → umístění v Evropě → **production mode**.
 6. Záložka **Rules**: vlož celý obsah souboru `firestore.rules`, místo `SEM_VLOZ_UID` dej zkopírované UID a klepni na Publish.
@@ -33,7 +33,7 @@ Tyhle údaje nejsou tajné, smí být ve veřejném repozitáři. Data chrání 
 ## 3. Telefony
 
 1. Otevři odkaz. iPhone: Safari → Sdílet → **Přidat na plochu**. Android: Chrome → nabídka → **Přidat na plochu**.
-2. Spusť appku z plochy a zadej rodinné heslo.
+2. Spusť appku z plochy a přihlas se rodinným e-mailem a heslem.
 3. První z vás zadá, kolik je doma vajec. V Nastavení pak doplňte jména, cenu a letní snášku.
 
 ## Jak to počítá
