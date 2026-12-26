@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Rodinná vajíčka</title>
+<meta name="claude:search" content="Rodinná appka na prodej vajec. Ukazuje, kolik vajec je volných dnes a v dalších dnech, hlídá, aby nikdo neslíbil víc, než slepice snesou, a navrhne nejbližší volný termín. Eviduje i náklady na krmivo a vitamíny a vyhodnotí zisk za měsíc a rok. Žlutá mobilní appka.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffc62b">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1610);--ink:light-dark(#2b1d0e,#fff3df);--mut:light-dark(#6d5a45,#c9b395);--line:light-dark(#eadfce,#43362a);--soft:light-dark(#fdf5e6,#2a2018);--yolk:#ffc62b;--on:#2b1d0e;--red:light-dark(#c22a1c,#ff8a7a);--ok:light-dark(#2c6b2f,#9bd48f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+.w{max-width:640px;margin:auto;padding-inline:16px}
+h1,h2,p{margin:0}h2{font-size:21px;font-weight:800;line-height:1.2;margin:28px 0 10px}
+button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:8px 14px}
+input,select{width:100%}button{cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid light-dark(#8a5a00,#ffc62b);outline-offset:2px}
+.hl{background:var(--yolk);color:var(--on);border-color:var(--yolk)}
+.mut{color:var(--mut)}.red{color:var(--red);font-weight:600}
+label{display:block;font-weight:600;margin:14px 0 5px}
+button:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--yolk);color:var(--on);padding:22px 0 24px}
+.hero h1{font-size:17px;font-weight:600}.big{font-size:76px;font-weight:800;line-height:1;letter-spacing:-.03em;margin:8px 0 6px;font-variant-numeric:tabular-nums}
+.big small{font-size:24px;letter-spacing:0;margin-left:6px}
+.plato{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin:16px 0 10px}
+.plato i{aspect-ratio:3/4;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;border:2px solid #9a6b00;background:linear-gradient(100deg,#fffaf0 55%,#f3dfbf var(--p,0%),transparent var(--p,0%))}
+.plato i.pln{background:linear-gradient(100deg,#fffaf0 60%,#f3dfbf 60%);border-color:#fffaf0}
+.plato i.pr{background:none}
+.hero form{display:flex;gap:8px;margin-top:12px}.hero input{background:#fff;color:#2b1d0e;border-color:#fff}.hero form button{background:#2b1d0e;color:#fff;border-color:#2b1d0e;flex:none}
+#zk{background:var(--ink);color:var(--bg);font-size:14px;padding:8px 0}
+</style>
+<div id="zk" hidden><div class="w">Ukázka: data zůstávají jen v tomto telefonu.</div></div>
+
+<main id="login" hidden>
+  <div class="hero"><div class="w"><h1>Rodinná vajíčka</h1>
+    <p id="loginT" style="margin-top:8px">Zadej rodinné heslo. Telefon si ho bude pamatovat.</p>
+    <form id="fLogin"><input id="heslo" type="password" autocomplete="current-password" aria-label="Rodinné heslo" required><button>Přihlásit</button></form>
+    <p id="loginE" role="alert" style="margin-top:10px;font-weight:600"></p></div></div>
+</main>
+<main id="cekani"><div class="hero"><div class="w"><h1>Rodinná vajíčka</h1><p id="cekT" style="margin-top:8px">Načítám…</p></div></div></main>
+
+<main id="app" hidden>
+<style>
+.al{border:1.5px solid var(--red);border-radius:14px;padding:12px 14px;margin-top:16px}
+.dny{display:grid}
+.d{display:grid;grid-template-columns:74px 1fr 82px;gap:10px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 0;text-align:left;font-weight:400}
+.d b{font-variant-numeric:tabular-nums;text-align:right;font-weight:800}.d b small{font-weight:400;font-size:13px}
+.bar{height:16px;border-radius:8px;background:var(--soft);display:block;overflow:hidden}.bar i{display:block;height:100%;background:var(--yolk);border-radius:8px}
+.d em{font-style:normal;font-size:13px;color:var(--mut);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+.s{border-bottom:1px solid var(--line);padding:12px 0}
+.s .t{display:flex;justify-content:space-between;gap:12px;width:100%;border:0;padding:0;background:none;text-align:left;font-weight:400;min-height:44px;align-items:flex-start;border-radius:4px}
+.s strong{font-size:18px;overflow-wrap:anywhere}.s .n,.li b{flex:none}.s .n{font-weight:800;font-size:20px;white-space:nowrap}
+.s .m{font-size:14px;color:var(--mut);display:block;overflow-wrap:anywhere}
+.s .a{display:flex;gap:8px;margin-top:8px}.s .a button{flex:1;padding-inline:8px}
+.tel{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;font-size:15px}.tel button{border:0;background:none;padding:0;text-decoration:underline;font-size:15px}.tel a{color:inherit;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+.a [aria-pressed=true]{background:var(--soft);color:var(--ok);border-color:var(--ok)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 6px}.seg button{flex:1 1 auto;padding-inline:4px;font-size:15px;white-space:nowrap}
+.seg [aria-pressed=true]{background:var(--yolk);color:var(--on);border-color:var(--yolk)}
+.row{display:flex;gap:8px;align-items:center}.row>button{flex:none}
+.li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:4px 0}.li button{border:0;color:var(--red)}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));z-index:2}
+nav .w{display:grid;grid-template-columns:1fr .8fr 1.25fr 1fr 1.15fr;gap:2px;padding-inline:4px;align-items:center}
+nav button{border:0;padding:6px 0;font-size:14px;white-space:nowrap;min-height:48px;background:none}nav [aria-current=page]{box-shadow:inset 0 3px var(--yolk);border-radius:0}
+nav .hl{background:var(--yolk);font-size:16px;font-weight:800;border-radius:14px}
+</style>
+  <section id="v-prehled">
+    <div class="hero"><div class="w" id="hero"></div></div>
+    <div class="w"><div id="alerty"></div><div id="predat"></div>
+      <div id="dnyT"><h2>Dalších 14 dní</h2><p class="mut">Kolik ještě můžeš slíbit. Klepni na den a slib rovnou zapíšeš.</p></div>
+      <div class="dny" id="dny"></div>
+      <style>
+.gr{position:relative;height:150px;display:flex;align-items:flex-end;gap:2px;margin-top:26px;border-bottom:1.5px solid var(--line)}.gr i{flex:1;background:var(--yolk);border-radius:4px 4px 0 0;min-height:1px}
+.gr hr{position:absolute;left:0;right:0;margin:0;border:0;border-top:2px dashed var(--ink)}.gr hr+span{position:absolute;left:0;background:var(--bg);font-size:13px;font-weight:600;padding:0 5px 1px 0;transform:translateY(-3px)}
+.osa{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:5px}
+      </style>
+      <div id="graf"></div></div>
+  </section>
+  <section id="v-sliby" hidden><div class="w">
+    <div class="seg" id="seg"></div>
+    <input id="hledat" type="search" placeholder="Hledat" aria-label="Hledat">
+    <div id="dluhy"></div><div id="seznam"></div>
+  </div></section>
+  <section id="v-naklady" hidden>
+<style>
+.per{display:flex;align-items:center;justify-content:space-between;gap:8px}.per button{background:none;border-color:#9a6b00;min-width:48px;font-size:20px}.per b{font-size:18px;text-align:center}
+.cmp{display:grid;grid-template-columns:72px 1fr auto;gap:8px 10px;align-items:center;margin-top:14px}.cmp i{display:block;height:16px;border-radius:8px;background:#2b1d0e;min-width:2px}.cmp i.t{background:#fffaf0}.cmp b{font-variant-numeric:tabular-nums}
+.li b{font-variant-numeric:tabular-nums;white-space:nowrap}.li.p{min-height:44px}
+.rok{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}.rok td,.rok th{text-align:right;padding:9px 0 9px 6px;border-bottom:1px solid var(--line)}.rok th:first-child,.rok td:first-child{text-align:left;padding-left:0}.rok th{font-size:13px;font-weight:600;color:var(--mut)}
+</style>
+    <div class="hero"><div class="w" id="vysl"></div></div>
+    <div class="w"><div class="seg"><button data-obd="mesic">Měsíc</button><button data-obd="rok">Rok</button></div>
+      <button class="hl" id="plusN" style="width:100%;min-height:52px;font-weight:800">+ Přidat náklad</button>
+      <div id="rozbor"></div></div>
+  </section>
+  <section id="v-nastaveni" hidden><div class="w">
+    <h2>Vejce doma</h2><p class="mut" id="zasT"></p>
+    <form id="fZas" class="row" style="margin-top:8px"><input id="zas" type="number" inputmode="numeric" min="0" max="100000" step="1" required aria-label="Skutečný počet vajec doma"><button class="hl">Uložit počet</button></form>
+    <p class="mut" style="margin-top:6px;font-size:14px">Spočítej všechna vejce, která jsou doma, i ta slíbená.</p>
+    <div id="upravy"></div>
+    <h2>Kolik slepice snášejí</h2><div id="snaska"></div>
+    <form id="fSn"><div class="row" style="align-items:end"><div style="flex:1.3"><label for="snOd">Od kdy</label><input id="snOd" type="date" required></div><div style="flex:1"><label for="snK">Kusů denně</label><input id="snK" type="number" inputmode="numeric" min="0" max="10000" step="1" required></div></div>
+    <button class="hl" style="margin-top:10px;width:100%">Přidat změnu snášky</button></form>
+    <h2>Cena a domácnost</h2>
+    <form id="fOb"><div class="row"><div style="flex:1"><label for="cena">Cena za kus (Kč)</label><input id="cena" type="number" inputmode="decimal" min="0" max="1000" step="0.1"></div><div style="flex:1"><label for="domu">Domů za týden (ks)</label><input id="domu" type="number" inputmode="numeric" min="0" max="10000" step="1"></div></div>
+    <button class="hl" style="margin-top:10px;width:100%">Uložit</button></form>
+    <p class="mut" style="margin-top:6px;font-size:14px">Cena platí pro nové sliby. Už zaplacené prodeje se nemění.</p>
+    <div id="prep" class="al" style="border-color:var(--yolk)" role="status" hidden><p id="prepT"></p><div class="row" style="margin-top:10px"><button id="prepAno" class="hl" style="flex:1">Přepočítat</button><button id="prepNe" style="flex:1">Nechat původní</button></div></div>
+    <h2>Rozvoz</h2>
+    <form id="fRo"><label for="roAdr" style="margin-top:0">Odkud vyjíždíte</label><input id="roAdr" maxlength="120" autocomplete="off" placeholder="Ulice a číslo, obec"><p class="mut" id="roT" style="font-size:14px;margin-top:5px"></p>
+    <div class="row" style="align-items:end"><div style="flex:1"><label for="roSp">Spotřeba (l/100 km)</label><input id="roSp" type="number" inputmode="decimal" min="0" max="50" step="0.1"></div><div style="flex:1"><label for="roHod">Řidič za hodinu (Kč)</label><input id="roHod" type="number" inputmode="decimal" min="0" max="5000" step="1"></div></div>
+    <p id="roCena" style="margin-top:12px"></p>
+    <details style="margin-top:8px"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;text-decoration:underline">Upřesnit výpočet</summary>
+    <label for="roNaf" style="margin-top:4px">Vlastní cena nafty (Kč/l)</label><input id="roNaf" type="number" inputmode="decimal" min="0" max="200" step="0.01" placeholder="Prázdné = doplní se sama">
+    <div class="row" style="align-items:end"><div style="flex:1"><label for="roRy">Průměrná rychlost (km/h)</label><input id="roRy" type="number" inputmode="numeric" min="5" max="130" step="1"></div><div style="flex:1"><label for="roMin">Minut na zastávku</label><input id="roMin" type="number" inputmode="numeric" min="0" max="120" step="1"></div></div></details>
+    <button class="hl" style="margin-top:10px;width:100%">Uložit</button></form>
+    <h2>Rodina</h2><div id="lide"></div>
+    <form id="fLi" class="row" style="margin-top:10px"><input id="novy" maxlength="30" required placeholder="Jméno" aria-label="Nové jméno"><button class="hl">Přidat</button></form>
+    <h2>Účty pro QR platby</h2><p class="mut">Každý může mít svůj. Čísla účtů vidí jen přihlášená rodina a zákazník v QR kódu.</p>
+    <div id="ucty"></div>
+    <form id="fUc"><label for="ucKdo">Čí účet</label><select id="ucKdo" required></select><label for="ucCislo">Číslo účtu nebo IBAN</label><input id="ucCislo" autocomplete="off" required placeholder="předčíslí-číslo/kód banky">
+    <p id="ucE" class="red" role="alert"></p><button class="hl" style="margin-top:10px;width:100%">Uložit účet</button></form>
+    <label for="ja" style="margin-top:28px">Tenhle telefon používá</label><select id="ja"></select>
+    <h2>Záloha dat</h2><p class="mut">Soubor obsahuje všechno včetně kontaktů a čísel účtů, tak ho nikomu neposílej.</p>
+    <button id="zaloha" class="hl" style="width:100%;margin-top:10px">Stáhnout zálohu</button>
+    <p class="mut" id="zalT" style="font-size:14px;margin-top:6px"></p>
+    <button id="obnovit" style="width:100%;margin-top:8px">Obnovit ze zálohy</button><input id="zalF" type="file" accept=".json,application/json" hidden>
+    <div id="obn" class="al" hidden><p id="obnT"></p><div class="row" style="margin-top:10px"><button id="obnAno" class="hl" style="flex:1">Nahradit data</button><button id="obnNe" style="flex:1">Nechat být</button></div></div>
+    <button id="znovu" style="margin-top:28px;width:100%" hidden>Vymazat ukázku a začít znovu</button>
+    <button id="odhlasit" style="margin-top:28px;width:100%">Odhlásit tento telefon</button>
+  </div></section>
+  <nav aria-label="Hlavní"><div class="w"><button data-v="prehled">Přehled</button><button data-v="sliby">Sliby</button><button class="hl" id="plus">+ Slíbit</button><button data-v="naklady">Náklady</button><button data-v="nastaveni">Nastavení</button></div></nav>
+</main>
+
+<style>
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:100%;max-width:640px;max-height:94dvh;margin:auto auto 0;border-radius:22px 22px 0 0;overflow-y:auto}
+dialog::backdrop{background:#2b1d0ea6}dialog form{padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+dialog h2{margin:0}.top{display:flex;justify-content:space-between;align-items:center}
+.ch{display:flex;gap:6px;margin-top:8px}.ch button{flex:1;padding-inline:2px}
+.nab{display:flex;flex-wrap:wrap;gap:6px}.nab button{margin-top:8px;padding:6px 14px;max-width:100%;overflow-wrap:anywhere}
+.zast{display:grid;grid-template-columns:30px 1fr;gap:0 8px;border-bottom:1px solid var(--line);padding:12px 0}.zast>b{width:28px;height:28px;border-radius:50%;background:var(--yolk);color:var(--on);display:grid;place-items:center;font-size:15px}.zast.ok{opacity:.6}
+.zast .h{display:flex;justify-content:space-between;gap:10px}.zast .h strong{font-size:18px;overflow-wrap:anywhere}.zast .h span{font-weight:800;white-space:nowrap}
+.zast .m{font-size:14px;color:var(--mut);overflow-wrap:anywhere}.zast .a{display:flex;gap:8px;margin-top:4px}.zast .a button{flex:none;min-width:48px}.zast .a button:last-child{flex:1}
+.nav{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font-weight:800;text-decoration:none;margin-top:12px}
+.ozn{border:1.5px solid var(--red);border-radius:12px;padding:4px 12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}.ozn button{border:0;background:none;padding:0;text-decoration:underline;flex:none}
+#verdikt{border-radius:14px;padding:12px 14px;margin-top:16px;background:var(--soft);font-weight:600}#verdikt.ne{background:light-dark(#fdeae7,#46211b)}
+#verdikt button{width:100%;margin-top:10px}
+#toast{position:fixed;inset:auto 16px 100px;margin:auto;max-width:460px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;z-index:9;display:flex;gap:12px;justify-content:space-between;align-items:center}
+#toast button{background:none;border-color:currentColor;flex:none}
+</style>
+<dialog id="dlg" aria-labelledby="dlgT"><form id="fSlib" novalidate>
+  <div class="top"><h2 id="dlgT"></h2><button type="button" id="zavrit">Zavřít</button></div>
+  <div id="kdoBox"><label for="kdo">Kdo slibuje</label><select id="kdo"></select></div>
+  <label for="jmeno">Komu</label><input id="jmeno" maxlength="60" autocomplete="off" placeholder="Vyber nebo napiš nové jméno"><div id="nabidka" class="nab"></div>
+  <label for="telefon">Telefon</label><input id="telefon" type="tel" maxlength="30" autocomplete="off" placeholder="Nepovinné, uloží se k zákazníkovi">
+  <label for="kusu">Kolik kusů</label><input id="kusu" type="number" inputmode="numeric" min="1" max="100000" step="1">
+  <div class="ch" id="rychle"></div>
+  <label>Na kdy</label><div class="seg" style="margin:0 0 8px"><button type="button" id="naDen">Na konkrétní den</button><button type="button" id="azBudou">Až budou</button></div>
+  <input id="den" type="date" aria-label="Den předání">
+  <div id="opakBox"><label for="opak">Opakovat</label><select id="opak"><option value="0">Neopakovat</option><option value="7">Každý týden</option><option value="14">Každé 2 týdny</option><option value="28">Každé 4 týdny</option></select></div>
+  <div id="verdikt" role="status"></div>
+  <label>Předání</label><div class="seg" style="margin:0"><button type="button" id="vyzvedne">Vyzvedne si</button><button type="button" id="dovezt">Dovézt</button></div>
+  <div id="adrBox"><label for="adresa">Kam dovézt</label><input id="adresa" maxlength="120" autocomplete="off" placeholder="Ulice a číslo, obec nebo část Brna"><p class="mut" id="adrT" style="font-size:14px;margin-top:5px"></p></div>
+  <div class="row"><div style="flex:1"><label for="castka">Cena celkem (Kč)</label><input id="castka" type="number" inputmode="decimal" min="0" step="0.1"></div></div>
+  <p id="doplatek" class="red" role="status" style="margin-top:6px"></p>
+  <label for="pozn">Poznámka</label><input id="pozn" maxlength="200" placeholder="Kdo vyzvedne, kdy zavolat" autocomplete="off">
+  <p id="slibE" class="red" role="alert" style="margin-top:10px"></p>
+  <button class="hl" id="ulozit" style="width:100%;margin-top:12px;min-height:52px;font-weight:800"></button>
+  <button type="button" id="smazat" class="red" style="width:100%;margin-top:10px">Zrušit slib</button>
+</form></dialog>
+<style>#qrK{display:block;width:min(100%,340px,46dvh);height:auto;margin:14px auto;border-radius:12px;background:#fff}#dlgQ .c{text-align:center}#dlgQ button{width:100%;margin-top:10px}#dlgQ .top button{width:auto;margin:0}</style>
+<dialog id="dlgQ" aria-labelledby="dlgQT"><form method="dialog">
+  <div class="top"><h2 id="dlgQT">QR platba</h2><button>Zavřít</button></div>
+  <div id="qrNe"><p style="margin-top:12px">Nejdřív si v Nastavení ulož číslo účtu, na který mají peníze přijít.</p><button type="button" class="hl" id="qrNast">Otevřít Nastavení</button></div>
+  <div id="qrAno"><canvas id="qrK" role="img" aria-label="QR kód platby"></canvas>
+    <p class="c" id="qrC" style="font-size:30px;font-weight:800;line-height:1.1"></p><p class="c" id="qrP"></p><p class="c mut" id="qrU" style="font-size:14px"></p>
+    <label for="qrKdo">Na čí účet</label><select id="qrKdo"></select>
+    <button type="button" class="hl" id="qrPos" hidden>Poslat zákazníkovi</button>
+    <button type="button" id="qrZap">Peníze přišly, označit zaplaceno</button></div>
+</form></dialog>
+<dialog id="dlgZ" aria-labelledby="dlgZT"><form id="fZak" novalidate>
+  <div class="top"><h2 id="dlgZT"></h2><button type="button" id="zavritZ">Zavřít</button></div>
+  <label for="zJmeno">Jméno</label><input id="zJmeno" maxlength="60" autocomplete="off">
+  <label for="zTel">Telefon</label><input id="zTel" type="tel" maxlength="30" autocomplete="off">
+  <label for="zAdr">Adresa pro rozvoz</label><input id="zAdr" maxlength="120" autocomplete="off" placeholder="Ulice a číslo, obec nebo část Brna"><p class="mut" id="zAdrT" style="font-size:14px;margin-top:5px"></p>
+  <label for="zPozn">Poznámka</label><input id="zPozn" maxlength="200" autocomplete="off" placeholder="E-mail, kdy bývá doma">
+  <label for="zKdo">Čí je to zákazník</label><select id="zKdo"></select>
+  <p id="zE" class="red" role="alert" style="margin-top:10px"></p>
+  <button class="hl" style="width:100%;margin-top:12px;min-height:52px;font-weight:800">Uložit zákazníka</button>
+  <button type="button" id="zSmaz" class="red" style="width:100%;margin-top:10px">Smazat zákazníka</button>
+</form></dialog>
+<dialog id="dlgU" aria-labelledby="dlgUT"><form id="fUpr" novalidate>
+  <div class="top"><h2 id="dlgUT">Upravit počet vajec</h2><button type="button" id="zavritU">Zavřít</button></div>
+  <div class="seg"><button type="button" id="uPlus">Vejce navíc</button><button type="button" id="uMinus">Méně nebo rozbitá</button></div>
+  <label for="uKs">O kolik kusů</label><input id="uKs" type="number" inputmode="numeric" min="1" max="100000" step="1">
+  <p class="mut" id="uT" style="margin-top:6px;font-size:14px"></p>
+  <label for="uPozn">Poznámka</label><input id="uPozn" maxlength="100" autocomplete="off" placeholder="Nepovinné">
+  <p id="uE" class="red" role="alert" style="margin-top:10px"></p>
+  <button class="hl" id="uUloz" style="width:100%;margin-top:12px;min-height:52px;font-weight:800"></button>
+</form></dialog>
+<dialog id="dlgO" aria-labelledby="dlgOT"><form id="fOpak" novalidate>
+  <div class="top"><h2 id="dlgOT"></h2><button type="button" id="zavritO">Zavřít</button></div>
+  <p class="mut" id="oT" style="margin-top:8px"></p>
+  <div class="row"><div style="flex:1"><label for="oKs">Kolik kusů</label><input id="oKs" type="number" inputmode="numeric" min="1" step="1"></div><div style="flex:1"><label for="oCena">Cena celkem (Kč)</label><input id="oCena" type="number" inputmode="decimal" min="0" step="0.1"></div></div>
+  <label for="oPozn">Poznámka</label><input id="oPozn" maxlength="200" autocomplete="off">
+  <p id="oE" class="red" role="alert" style="margin-top:10px"></p>
+  <button class="hl" style="width:100%;margin-top:12px;min-height:52px;font-weight:800">Uložit pro všechny další</button>
+  <button type="button" id="oKonec" class="red" style="width:100%;margin-top:10px">Ukončit opakování</button>
+</form></dialog>
+<dialog id="dlgS" aria-labelledby="dlgST"><form method="dialog">
+  <div class="top"><h2 id="dlgST"></h2><button>Zavřít</button></div>
+  <div class="seg" id="sSeg"><button type="button" data-sablona="hotovo">Připraveno</button><button type="button" data-sablona="termin">Termín</button><button type="button" data-sablona="platba">Platba</button></div>
+  <label for="sText">Text zprávy</label><textarea id="sText" rows="6" style="width:100%;font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px"></textarea>
+  <a id="sPos" class="hl" style="display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:12px;font-weight:800;text-decoration:none;margin-top:12px">Otevřít v SMS</a>
+  <button type="button" id="sKop" style="width:100%;margin-top:10px">Zkopírovat text</button>
+</form></dialog>
+<dialog id="dlgN" aria-labelledby="dlgNT"><form id="fNak" novalidate>
+  <div class="top"><h2 id="dlgNT"></h2><button type="button" id="zavritN">Zavřít</button></div>
+  <label for="nDruh">Za co</label><select id="nDruh"></select>
+  <div class="row"><div style="flex:1"><label for="nCastka">Částka (Kč)</label><input id="nCastka" type="number" inputmode="decimal" min="0" step="0.01"></div>
+  <div style="flex:1"><label for="nDen">Kdy</label><input id="nDen" type="date"></div></div>
+  <label for="nMes">Na jak dlouho to vystačí</label><select id="nMes"></select>
+  <p class="mut" id="nRoz" style="margin-top:6px;font-size:14px"></p>
+  <label for="nPozn">Poznámka</label><input id="nPozn" maxlength="200" placeholder="Třeba 200 kg pšenice" autocomplete="off">
+  <p id="nE" class="red" role="alert" style="margin-top:10px"></p>
+  <button class="hl" id="nUloz" style="width:100%;margin-top:12px;min-height:52px;font-weight:800">Uložit náklad</button>
+  <button type="button" id="nSmaz" class="red" style="width:100%;margin-top:10px">Smazat náklad</button>
+</form></dialog>
+<div id="toast" role="status" hidden><span></span><button hidden>Vrátit</button></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

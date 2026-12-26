@@ -1,0 +1,88 @@
+# Vajíčka – zprovoznění
+
+Názvy tlačítek ve Firebase a na GitHubu se můžou časem mírně lišit.
+
+## 1. Firebase (sdílená data)
+
+1. Otevři https://console.firebase.google.com, přihlas se Google účtem a založ projekt, třeba `vajicka`. Google Analytics nepotřebuješ. Zůstaň na bezplatném tarifu Spark.
+2. **Authentication** → Get started → zapni **Email/Password**.
+3. V záložce **Users** přidej uživatele `rodina@example.com` a zvol dlouhé rodinné heslo. E-mail nemusí existovat, heslo nikam nepiš do souborů.
+4. U uživatele zkopíruj **User UID**.
+5. **Firestore Database** → Create database → umístění v Evropě → **production mode**.
+6. Záložka **Rules**: vlož celý obsah souboru `firestore.rules`, místo `SEM_VLOZ_UID` dej zkopírované UID a klepni na Publish.
+7. **Project settings** → Your apps → webová appka (`</>`) → zaregistruj ji bez Hostingu. Zobrazí se `firebaseConfig`.
+8. V souboru `config.js` nahraď `null` těmito údaji:
+
+```js
+export const firebaseConfig = {
+  apiKey: "...",
+  authDomain: "...",
+  projectId: "...",
+  appId: "...",
+};
+```
+
+Tyhle údaje nejsou tajné, smí být ve veřejném repozitáři. Data chrání heslo a pravidla z kroku 6.
+
+## 2. GitHub Pages (stránka)
+
+1. Založ veřejný repozitář, třeba `vajicka`, a nahraj do něj celý obsah této složky včetně podsložky `vendor`.
+2. **Settings → Pages** → Deploy from a branch → `main`, složka `/ (root)` → Save.
+3. Za pár minut poběží na `https://TVOJE-JMENO.github.io/vajicka/`.
+
+## 3. Telefony
+
+1. Otevři odkaz. iPhone: Safari → Sdílet → **Přidat na plochu**. Android: Chrome → nabídka → **Přidat na plochu**.
+2. Spusť appku z plochy a zadej rodinné heslo.
+3. První z vás zadá, kolik je doma vajec. V Nastavení pak doplňte jména, cenu a letní snášku.
+
+## Jak to počítá
+
+- Volná vejce = vejce doma + očekávaná snáška − domácí spotřeba − všechny sliby.
+- Dnešní počet zahrnuje dnešní snášku, další se přičte až zítra.
+- Vejce slíbená na později nejdou slíbit na dřív, pokud by pak chyběla.
+- Nevyzvednutý slib dál drží vejce, dokud ho neodškrtneš nebo nezrušíš.
+- Výhled je odhad z průměru. Jednou týdně zadej skutečný počet, appka to po 7 dnech připomene.
+- Když slepice snesou víc než průměr, přidej na Přehledu jen vejce navíc. Stejně jde ubrat chybějící a rozbitá.
+- Vyřízené a zaplacené sliby se po 30 dnech přesunou do archivu v databázi.
+- Bez internetu nejde slib uložit. Je to schválně, jinak by se zase slibovalo dvakrát.
+
+## Náklady a vyhodnocení
+
+- Zisk = tržby − náklady. Tržba se počítá v měsíci, kdy vejce předáte, i když ještě nejsou zaplacená.
+- Nákup, který vystačí déle, rozložte na víc měsíců. Každý měsíc pak nese stejný díl.
+- Náklad na vejce = náklady měsíce ÷ očekávaná snáška za celý měsíc. Je to odhad podle průměru.
+- U běžícího měsíce jsou náklady celé, ale tržby teprve přibývají.
+
+## Opakované sliby, zprávy a záloha
+
+- U nového slibu zvol **Opakovat**. Termíny na 14 dní dopředu se zapisují jako běžné sliby, vzdálenější jen rezervují vejce.
+- Vynechat jeden termín: otevři ho v seznamu a zruš. Ukončit celé opakování: **Sliby → Opakované sliby**.
+- **Napsat zprávu** připraví text SMS. Odešleš ji sám ze svého telefonu.
+- **Nastavení → Stáhnout zálohu** uloží všechna data do souboru. Obsahuje kontakty a účty, nedávej ho na GitHub.
+- Obnova ze zálohy nahradí současná data u celé rodiny.
+- Graf snášky vychází z průměru a zapsaných vajec navíc nebo méně.
+
+## Rozvoz
+
+- U slibu zvol **Dovézt** a zadej adresu. V Nastavení vyplň, odkud vyjíždíte, spotřebu a kolik stojí hodina řidiče.
+- Cenu nafty jednou týdně doplní GitHub z otevřených dat Českého statistického úřadu (licence CC BY 4.0, průměr za celou ČR). Vlastní cenu zadáš v **Upřesnit výpočet**. Obnovu spustíš i ručně: repozitář → **Actions → Cena nafty → Run workflow**.
+- Kilometry i čas se počítají tam i zpět. Do nákladů se zapíše nafta a řidič zvlášť.
+- **Sliby → Rozvoz** seřadí zastávky, odhadne kilometry a otevře trasu v Google Maps (potřebuje nainstalovanou aplikaci, v prohlížeči zvládne jen tři zastávky).
+- Když jde ušetřit spojením dvou dnů a vejce na to budou, appka to navrhne. Zákazníkovi dej vědět o změně.
+- Trasa se počítá přímo v telefonu podle obcí a částí Brna (data GeoNames, licence CC BY 4.0). Adresy se nikam neposílají, dokud neotevřeš Google Maps.
+- Přesnější polohu uložíš u zákazníka tlačítkem **Jsem u něj, uložit polohu**.
+
+## Zákazníci
+
+- Zákazník se uloží sám s prvním slibem. Příště ho vyber z nabídky pod jménem.
+- Seznam je v **Sliby → Zákazníci**: telefon, poznámka a čí zákazník to je.
+- Kontakty vidí každý, kdo zná rodinné heslo. Ve veřejném repozitáři nejsou.
+
+## QR platba
+
+- V Nastavení si každý uloží svůj účet. Čísla účtů jsou jen v databázi, nikdy je nepiš do souborů na GitHubu.
+- U slibu klepni na **QR platba**. Předvyplní se účet toho, kdo vejce slíbil, a jde přepnout.
+- Appka nevidí do banky. Až peníze přijdou, označte slib jako zaplacený. Platbu poznáte podle variabilního symbolu.
+
+Změna hesla: ve Firebase smaž uživatele, založ nového a jeho UID dej do pravidel.
