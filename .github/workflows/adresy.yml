@@ -1,0 +1,33 @@
+name: Adresy
+on:
+  schedule:
+    - cron: '41 4 5 1,4,7,10 *' # čtvrtletně, registr vychází první den v měsíci
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/adresy.mjs', '.github/workflows/adresy.yml']
+permissions:
+  contents: write
+jobs:
+  obnov:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          for i in 1 2; do
+            DEN=$(date -u -d "$(date -u +%Y-%m-01) -$((i-1)) month -1 day" +%Y%m%d)
+            if curl -fsSL --retry 3 -o "$RUNNER_TEMP/adresy.zip" "https://vdp.cuzk.gov.cz/vymenny_format/csv/${DEN}_OB_ADR_csv.zip"; then break; fi
+            DEN=''
+          done
+          test -n "$DEN"
+          unzip -q "$RUNNER_TEMP/adresy.zip" -d "$RUNNER_TEMP/csv"
+          node "$GITHUB_WORKSPACE/.github/adresy.mjs" "$RUNNER_TEMP/csv" adresy "${DEN:0:4}-${DEN:4:2}-${DEN:6:2}"
+          du -sh adresy
+      - run: |
+          git add -A adresy
+          if git diff --cached --quiet; then echo "Beze zmeny"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Adresy z RÚIAN"
+          git pull -q --rebase
+          git push
