@@ -66,6 +66,7 @@ Tyhle údaje nejsou tajné, smí být ve veřejném repozitáři. Data chrání 
 ## Rozvoz
 
 - U slibu zvol **Dovézt** a zadej adresu. V Nastavení vyplň, odkud vyjíždíte, spotřebu a kolik stojí hodina řidiče.
+- Hned při slibování uvidíš, kolik cesta stojí a jestli se vyplatí. Když se ten den už někam jede, počítá se jen to, co nová zastávka přidá. Náklady na slepice v tom nejsou.
 - Cenu nafty jednou týdně doplní GitHub z otevřených dat Českého statistického úřadu (licence CC BY 4.0, průměr za celou ČR). Vlastní cenu zadáš v **Upřesnit výpočet**. Obnovu spustíš i ručně: repozitář → **Actions → Cena nafty → Run workflow**.
 - Kilometry i čas se počítají tam i zpět. Do nákladů se zapíše nafta a řidič zvlášť.
 - **Sliby → Rozvoz** seřadí zastávky, odhadne kilometry a otevře trasu v Google Maps (potřebuje nainstalovanou aplikaci, v prohlížeči zvládne jen tři zastávky).

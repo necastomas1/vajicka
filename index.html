@@ -155,6 +155,7 @@ dialog h2{margin:0}.top{display:flex;justify-content:space-between;align-items:c
 .nav{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font-weight:800;text-decoration:none;margin-top:12px}
 .ozn{border:1.5px solid var(--red);border-radius:12px;padding:4px 12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}.ozn button{border:0;background:none;padding:0;text-decoration:underline;flex:none}
 #verdikt{border-radius:14px;padding:12px 14px;margin-top:16px;background:var(--soft);font-weight:600}#verdikt.ne{background:light-dark(#fdeae7,#46211b)}
+#cestaT{border-radius:14px;padding:12px 14px;margin-top:10px;background:var(--soft)}#cestaT.ne{background:light-dark(#fdeae7,#46211b)}#cestaT p{font-size:14px;margin-top:4px}
 #verdikt button{width:100%;margin-top:10px}
 #toast{position:fixed;inset:auto 16px 100px;margin:auto;max-width:460px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;z-index:9;display:flex;gap:12px;justify-content:space-between;align-items:center}
 #toast button{background:none;border-color:currentColor;flex:none}
@@ -171,7 +172,7 @@ dialog h2{margin:0}.top{display:flex;justify-content:space-between;align-items:c
   <div id="opakBox"><label for="opak">Opakovat</label><select id="opak"><option value="0">Neopakovat</option><option value="7">Každý týden</option><option value="14">Každé 2 týdny</option><option value="28">Každé 4 týdny</option></select></div>
   <div id="verdikt" role="status"></div>
   <label>Předání</label><div class="seg" style="margin:0"><button type="button" id="vyzvedne">Vyzvedne si</button><button type="button" id="dovezt">Dovézt</button></div>
-  <div id="adrBox"><label for="adresa">Kam dovézt</label><input id="adresa" maxlength="120" autocomplete="off" placeholder="Ulice a číslo, obec nebo část Brna"><p class="mut" id="adrT" style="font-size:14px;margin-top:5px"></p></div>
+  <div id="adrBox"><label for="adresa">Kam dovézt</label><input id="adresa" maxlength="120" autocomplete="off" placeholder="Ulice a číslo, obec nebo část Brna"><p class="mut" id="adrT" style="font-size:14px;margin-top:5px"></p><div id="cestaT" role="status" hidden></div></div>
   <div class="row"><div style="flex:1"><label for="castka">Cena celkem (Kč)</label><input id="castka" type="number" inputmode="decimal" min="0" step="0.1"></div></div>
   <p id="doplatek" class="red" role="status" style="margin-top:6px"></p>
   <label for="pozn">Poznámka</label><input id="pozn" maxlength="200" placeholder="Kdo vyzvedne, kdy zavolat" autocomplete="off">

@@ -65,6 +65,16 @@ export function cenaCesty(stav, km, zastavek, nafta) {
   return { ...v, celkem: v.nafta + v.ridic };
 }
 
+// Kolik přidá jedna zastávka k tomu, co se ten den už veze. Předané sliby se nepočítají, tam se už jelo.
+export function cestaNavic(stav, dnes, { id = null, zid = null, den, bod }, nafta) {
+  const start = poloha(stav.start)?.bod; if (!start || !bod || !den) return null;
+  const jine = Object.entries(stav.sliby).filter(([k, s]) => k !== id && s.dovoz && !s.predano && denJizdy(s, dnes) === den)
+    .map(([k, s]) => { const z = zakaznikSlibu(stav, s); return { kdo: z || k, bod: poloha(stav.zakaznici[z], start)?.bod }; });
+  const okruh = (b) => delka(start, trasa(start, b).map((i) => b[i])), body = jine.filter((x) => x.bod).map((x) => x.bod);
+  const uzTam = !!zid && jine.some((x) => x.kdo === zid), navic = uzTam ? 0 : Math.max(0, okruh([...body, bod]) - okruh(body));
+  return { km: navic, jinych: new Set(jine.map((x) => x.kdo)).size, uzTam, ...cenaCesty(stav, navic, uzTam ? 0 : 1, nafta) };
+}
+
 const denJizdy = (s, dnes) => (s.predano ? denCasu(s.predano) : s.den < dnes ? dnes : s.den);
 
 // Rozvozy po dnech. Vyřízený rozvoz zůstane týden, dokud se nezapíše cesta do nákladů.

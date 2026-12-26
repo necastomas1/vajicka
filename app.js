@@ -1,6 +1,6 @@
 // Obrazovky appky. Výpočty jsou v logic.js, ukládání ve store.js.
 import { dnes, plusDny, rozdilDnu, snaskaDne, zasobaDnes, vyhled, posud, denCasu, plusMesic, podilNakladu, vyhodnot, vyhodnotRok, tydneVolno, cenaZa, kPrepoctu, prepocti, zakaznikSlibu, najdiZakaznika, nabidni, ulozZakaznika, telefonCislo, novaChyba, posudOpak, jeCoZapsat, skutecnaSnaska, navrhPrumeru, overZalohu } from './logic.js';
-import { mistoZAdresy, poloha, rozvozy, presun, navrhSpojeni, navigace, cenaCesty } from './rozvoz.js';
+import { mistoZAdresy, poloha, rozvozy, presun, navrhSpojeni, navigace, cenaCesty, cestaNavic } from './rozvoz.js';
 import { nactiNaftu } from './nafta.js';
 import { naIban, symbol, textPlatby, nakresli } from './platba.js';
 import { otevri, zkusebni } from './store.js';
@@ -507,6 +507,23 @@ function pisuJmeno() {
 function kresliPredani() {
   $('vyzvedne').setAttribute('aria-pressed', !dovoz); $('dovezt').setAttribute('aria-pressed', dovoz); $('adrBox').hidden = !dovoz;
   napovedaAdresy($('adresa').value, 'adrT', stav.zakaznici[telefonZ]);
+  kresliCestu();
+}
+// Už při slibování ukáže, jestli se dovoz vyplatí.
+function kresliCestu() {
+  const box = $('cestaT'), adresa = $('adresa').value.trim(), s = uprava && stav.sliby[uprava], k = cele($('kusu').value), d = dnes();
+  box.hidden = true; box.className = '';
+  if (!dovoz || !adresa || s?.predano || !(stav.spotreba > 0 || stav.hodina > 0)) return;
+  if (!poloha(stav.start)) { box.hidden = false; box.textContent = 'Zadej v Nastavení, odkud vyjíždíte, a spočítám, jestli se cesta vyplatí.'; return; }
+  const zak = stav.zakaznici[telefonZ], p = poloha({ adresa, poloha: zak?.poloha }, poloha(stav.start).bod); if (!p) return;
+  const den = !azBudou ? $('den').value : k > 0 && stav.zasoba ? posud(stav, d, { kusu: k, naDen: d, bezSlibu: uprava }).nejblizsi : '';
+  const c = cestaNavic(stav, d, { id: uprava, zid: telefonZ, den: den && den < d ? d : den, bod: p.bod }, cenaNafty()); if (!c) return;
+  const cesta = Math.round(c.celkem), cena = Number($('castka').value || 0), zbude = Math.round(cena - cesta), odKusu = k > 0 && cena > 0 ? Math.ceil(cesta / (cena / k)) : 0;
+  const verdiktCesty = !(cena > 0) ? `Cesta přijde na ${koruny(cesta)}.` : zbude > 0 ? `Cesta se vyplatí, zbude po ní ${koruny(zbude)}.` : `Cesta se nevyplatí. Stojí ${koruny(cesta)}, vejce ${koruny(cena)}.`;
+  const jak = c.uzTam ? 'K tomuhle zákazníkovi se ten den už jede, cesta nic nepřidá.'
+    : `${c.jinych ? 'Ten den se už jede jinam, tahle zastávka přidá' : 'Cesta tam i zpět:'} ${kmT(c.km)}, ${koruny(cesta)} (nafta ${koruny(c.nafta)}, řidič ${koruny(c.ridic)}).`;
+  box.hidden = false; box.className = cena > 0 && zbude <= 0 ? 'ne' : '';
+  box.innerHTML = `<b>${e(verdiktCesty)}</b><p>${e(jak)}${cena > 0 && zbude <= 0 ? ` Vyplatilo by se od ${cislo(Math.max(odKusu, k + 1))} ks.` : ''}</p>`;
 }
 function otevriSlib(id, naDen, zak) {
   const s = id ? stav.sliby[id] : null;
@@ -536,10 +553,12 @@ function dopocti() {
 function hlidejDoplatek() {
   const s = uprava && stav.sliby[uprava], rozdil = s?.zaplaceno ? Math.round((Number($('castka').value || 0) - (+s.cena || 0)) * 100) / 100 : 0;
   $('doplatek').textContent = rozdil ? `Slib už je zaplacený: ${rozdil > 0 ? 'chybí doplatek' : 'máte vrátit'} ${kc(Math.abs(rozdil))}.` : '';
+  kresliCestu();
 }
 
 const opakuje = () => (azBudou || uprava ? 0 : +$('opak').value);
-function verdikt() {
+function verdikt() { posudSlib(); kresliCestu(); }
+function posudSlib() {
   const k = cele($('kusu').value), d = dnes(), box = $('verdikt'), hotovy = uprava && stav.sliby[uprava]?.predano;
   $('naDen').setAttribute('aria-pressed', !azBudou); $('azBudou').setAttribute('aria-pressed', azBudou);
   $('den').hidden = azBudou; $('opakBox').hidden = azBudou || !!uprava;
