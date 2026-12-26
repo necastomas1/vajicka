@@ -122,7 +122,7 @@ nav .hl{background:var(--yolk);font-size:16px;font-weight:800;border-radius:14px
     <div class="row" style="align-items:end"><div style="flex:1"><label for="roSp">Spotřeba (l/100 km)</label><input id="roSp" type="number" inputmode="decimal" min="0" max="50" step="0.1"></div><div style="flex:1"><label for="roHod">Řidič za hodinu (Kč)</label><input id="roHod" type="number" inputmode="decimal" min="0" max="5000" step="1"></div></div>
     <p id="roCena" style="margin-top:12px"></p>
     <details style="margin-top:8px"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;text-decoration:underline">Upřesnit výpočet</summary>
-    <label for="roNaf" style="margin-top:4px">Vlastní cena nafty (Kč/l)</label><input id="roNaf" type="number" inputmode="decimal" min="0" max="200" step="0.01" placeholder="Prázdné = doplní se sama">
+    <label for="roNaf" style="margin-top:4px">Vlastní cena nafty (Kč/l)</label><input id="roNaf" type="number" inputmode="decimal" min="0" max="200" step="0.01" placeholder="Prázdné = doplní se sama"><p class="mut" style="font-size:14px;margin-top:5px">Adresy v nabídce: RÚIAN, ČÚZK (CC BY 4.0).</p>
     <div class="row" style="align-items:end"><div style="flex:1"><label for="roRy">Průměrná rychlost (km/h)</label><input id="roRy" type="number" inputmode="numeric" min="5" max="130" step="1"></div><div style="flex:1"><label for="roMin">Minut na zastávku</label><input id="roMin" type="number" inputmode="numeric" min="0" max="120" step="1"></div></div></details>
     <button class="hl" style="margin-top:10px;width:100%">Uložit</button></form>
     <h2>Rodina</h2><div id="lide"></div>
@@ -155,6 +155,7 @@ dialog h2{margin:0}.top{display:flex;justify-content:space-between;align-items:c
 .nav{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font-weight:800;text-decoration:none;margin-top:12px}
 .ozn{border:1.5px solid var(--red);border-radius:12px;padding:4px 12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}.ozn button{border:0;background:none;padding:0;text-decoration:underline;flex:none}
 #verdikt{border-radius:14px;padding:12px 14px;margin-top:16px;background:var(--soft);font-weight:600}#verdikt.ne{background:light-dark(#fdeae7,#46211b)}
+.nas:not(:empty){border:1px solid var(--line);border-radius:12px;margin-top:6px;overflow:hidden}.nas button{display:block;width:100%;border:0;border-radius:0;text-align:left;background:none;padding:10px 14px;min-height:46px;font-weight:600;overflow-wrap:anywhere}.nas button+button{border-top:1px solid var(--line)}.nas p{padding:10px 14px;margin:0}
 #cestaT{border-radius:14px;padding:12px 14px;margin-top:10px;background:var(--soft)}#cestaT.ne{background:light-dark(#fdeae7,#46211b)}#cestaT p{font-size:14px;margin-top:4px}
 #verdikt button{width:100%;margin-top:10px}
 #toast{position:fixed;inset:auto 16px 100px;margin:auto;max-width:460px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;z-index:9;display:flex;gap:12px;justify-content:space-between;align-items:center}

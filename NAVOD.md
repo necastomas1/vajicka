@@ -66,6 +66,8 @@ Tyhle údaje nejsou tajné, smí být ve veřejném repozitáři. Data chrání 
 ## Rozvoz
 
 - U slibu zvol **Dovézt** a zadej adresu. V Nastavení vyplň, odkud vyjíždíte, spotřebu a kolik stojí hodina řidiče.
+- Při psaní adresy se nabízejí skutečné adresy do 50 km od Stanoviště včetně Brna. Vyber ulici, dopiš číslo a ťukni na dům, appka si uloží jeho přesnou polohu. Adresu, která v nabídce není, napiš ručně.
+- Hledá se přímo v telefonu, psaná adresa se nikam neposílá. Seznam je ze státního registru RÚIAN (ČÚZK, licence CC BY 4.0) a GitHub ho obnovuje čtvrtletně. Ručně: repozitář → **Actions → Adresy → Run workflow**.
 - Hned při slibování uvidíš, kolik cesta stojí a jestli se vyplatí. Když se ten den už někam jede, počítá se jen to, co nová zastávka přidá. Náklady na slepice v tom nejsou.
 - Cenu nafty jednou týdně doplní GitHub z otevřených dat Českého statistického úřadu (licence CC BY 4.0, průměr za celou ČR). Vlastní cenu zadáš v **Upřesnit výpočet**. Obnovu spustíš i ručně: repozitář → **Actions → Cena nafty → Run workflow**.
 - Kilometry i čas se počítají tam i zpět. Do nákladů se zapíše nafta a řidič zvlášť.

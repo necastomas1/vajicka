@@ -1,6 +1,7 @@
 // Obrazovky appky. Výpočty jsou v logic.js, ukládání ve store.js.
 import { dnes, plusDny, rozdilDnu, snaskaDne, zasobaDnes, vyhled, posud, denCasu, plusMesic, podilNakladu, vyhodnot, vyhodnotRok, tydneVolno, cenaZa, kPrepoctu, prepocti, zakaznikSlibu, najdiZakaznika, nabidni, ulozZakaznika, telefonCislo, novaChyba, posudOpak, jeCoZapsat, skutecnaSnaska, navrhPrumeru, overZalohu } from './logic.js';
 import { mistoZAdresy, poloha, rozvozy, presun, navrhSpojeni, navigace, cenaCesty, cestaNavic } from './rozvoz.js';
+import { navrhy, nactiSeznam } from './naseptavac.js';
 import { nactiNaftu } from './nafta.js';
 import { naIban, symbol, textPlatby, nakresli } from './platba.js';
 import { otevri, zkusebni } from './store.js';
@@ -226,10 +227,41 @@ function ulozPolohu(zid) {
     zmen((st) => ({ ...st, zakaznici: { ...st.zakaznici, [zid]: { ...st.zakaznici[zid], poloha: { lat: c.latitude, lon: c.longitude, pro: z.adresa } } } }), `${z.jmeno}: přesná poloha je uložená.`);
   }, () => toast('Polohu se nepovedlo zjistit. Povol ji appce v telefonu.'), { enableHighAccuracy: true, timeout: 15000 });
 }
+/* ---------- našeptávač adres ---------- */
+const vybrane = new Map(); // adresa vybraná z nabídky → poloha domu
+const vybranaPoloha = (a) => (vybrane.has(a) ? { ...vybrane.get(a), pro: a } : undefined);
+const POLE_ADRES = { adresa: 'adrT', zAdr: 'zAdrT', roAdr: 'roT' };
+let hledani = 0;
+const skryjAdresy = () => { hledani++; for (const p of Object.keys(POLE_ADRES)) $(p + 'N').innerHTML = ''; };
+async function napovez(pole) {
+  const ja = ++hledani, text = $(pole).value, box = $(pole + 'N');
+  let v = []; try { v = await navrhy(text); } catch (x) { console.warn(x); } // bez našeptávače jde adresu dopsat ručně
+  if (ja !== hledani) return;
+  const cela = v.find((x) => x.text === text); // dopsaná přesně, není co vybírat
+  if (cela?.dum) { vybrane.set(text, { lat: cela.lat, lon: cela.lon }); $(pole).dispatchEvent(new CustomEvent('adresa')); }
+  box.navrhy = v.filter((x) => x !== cela);
+  box.innerHTML = (cela && !cela.dum ? '<p class="mut">Dopiš číslo domu.</p>' : '') + box.navrhy.map((x, i) => `<button type="button" data-i="${i}">${e(x.text.replace(' ,', ',').trim())}</button>`).join('');
+  if (v.length && !poloha({ adresa: text })) $(POLE_ADRES[pole]).textContent = '';
+}
+function vyberAdresu(pole, v) {
+  const i = $(pole); i.value = v.text;
+  if (v.dum) { vybrane.set(v.text, { lat: v.lat, lon: v.lon }); skryjAdresy(); }
+  i.dispatchEvent(new CustomEvent('adresa'));
+  if (!v.dum) { i.focus(); i.setSelectionRange(v.kurzor, v.kurzor); napovez(pole); }
+}
+for (const pole of Object.keys(POLE_ADRES)) {
+  const i = $(pole), box = Object.assign(document.createElement('div'), { id: pole + 'N', className: 'nas' });
+  box.setAttribute('aria-live', 'polite'); box.setAttribute('aria-label', 'Návrhy adres'); i.after(box);
+  i.addEventListener('focus', () => nactiSeznam().catch(() => {}));
+  i.addEventListener('input', () => setTimeout(napovez, 0, pole)); // až po nápovědě pod polem
+  i.addEventListener('adresa', () => i.oninput());
+  box.addEventListener('mousedown', (ev) => ev.preventDefault()); // klávesnice zůstane otevřená
+  box.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) vyberAdresu(pole, box.navrhy[b.dataset.i]); });
+}
 // Pod adresou hned ukáže, jestli ji appka umí zařadit do trasy.
 function napovedaAdresy(a, kam, kdo) {
-  const p = a.trim() ? poloha({ adresa: a.trim(), poloha: kdo?.poloha }, poloha(stav.start)?.bod) : null;
-  $(kam).textContent = !a.trim() ? '' : !p ? 'Tuhle obec neznám. Připiš do závorky větší obec poblíž.' : p.presne ? 'Přesná poloha je uložená.' : `Do trasy zařadím podle místa: ${p.nazev}`;
+  const p = a.trim() ? poloha({ adresa: a.trim(), poloha: vybranaPoloha(a.trim()) || kdo?.poloha }, poloha(stav.start)?.bod) : null;
+  $(kam).textContent = !a.trim() ? '' : !p ? 'Tuhle obec neznám. Připiš do závorky větší obec poblíž.' : p.presne ? 'Přesnou polohu domu znám.' : `Do trasy zařadím podle místa: ${p.nazev}`;
 }
 
 const jakCasto = (r) => ({ 7: 'každý týden', 14: 'každé 2 týdny', 28: 'každé 4 týdny' }[r.dnu] || `každých ${r.dnu} dní`) + ', ' + datum(r.dalsi, { weekday: 'long' });
@@ -356,7 +388,7 @@ async function ulozUpravu(ev) {
 let upravaZ = null;
 function otevriZakaznika(id) {
   const z = id ? stav.zakaznici[id] : null; if (id && !z) return;
-  upravaZ = id || null;
+  upravaZ = id || null; skryjAdresy();
   $('dlgZT').textContent = z ? 'Upravit zákazníka' : 'Nový zákazník';
   $('zAdr').value = z?.adresa || ''; napovedaAdresy($('zAdr').value, 'zAdrT', z);
   $('zJmeno').value = z?.jmeno || ''; $('zTel').value = z?.telefon || ''; $('zPozn').value = z?.poznamka || '';
@@ -376,7 +408,7 @@ async function ulozZak(ev) {
       // Přejmenování se propíše i do jeho slibů.
       const sliby = Object.fromEntries(Object.entries(st.sliby).map(([k, s]) => [k, id && zakaznikSlibu(st, s) === id ? { ...s, zakaznik: id, jmeno: z.jmeno } : s]));
       const opakovani = Object.fromEntries(Object.entries(st.opakovani).map(([k, r]) => [k, id && zakaznikSlibu(st, r) === id ? { ...r, zakaznik: id, jmeno: z.jmeno } : r]));
-      return { ...st, sliby, opakovani, zakaznici: { ...st.zakaznici, [klic]: { dovoz: false, ...st.zakaznici[id], ...z } } };
+      return { ...st, sliby, opakovani, zakaznici: { ...st.zakaznici, [klic]: { dovoz: false, ...st.zakaznici[id], ...z, ...(vybranaPoloha(z.adresa) ? { poloha: vybranaPoloha(z.adresa) } : {}) } } };
     });
     $('dlgZ').close(); toast(`${z.jmeno}: uloženo.`);
   } catch (x) { console.error(x); $('zE').textContent = popisChyby(x); }
@@ -494,7 +526,7 @@ function kresliNabidku() {
 }
 function vyberZakaznika(id) {
   const z = stav.zakaznici[id]; if (!z) return;
-  $('jmeno').value = z.jmeno; $('telefon').value = z.telefon || ''; $('adresa').value = z.adresa || ''; if (!uprava) dovoz = !!z.dovoz; telefonZ = id; kresliPredani(); $('nabidka').innerHTML = '';
+  skryjAdresy(); $('jmeno').value = z.jmeno; $('telefon').value = z.telefon || ''; $('adresa').value = z.adresa || ''; if (!uprava) dovoz = !!z.dovoz; telefonZ = id; kresliPredani(); $('nabidka').innerHTML = '';
 }
 let telefonZ = null; // čí telefon je právě předvyplněný
 function pisuJmeno() {
@@ -515,7 +547,7 @@ function kresliCestu() {
   box.hidden = true; box.className = '';
   if (!dovoz || !adresa || s?.predano || !(stav.spotreba > 0 || stav.hodina > 0)) return;
   if (!poloha(stav.start)) { box.hidden = false; box.textContent = 'Zadej v Nastavení, odkud vyjíždíte, a spočítám, jestli se cesta vyplatí.'; return; }
-  const zak = stav.zakaznici[telefonZ], p = poloha({ adresa, poloha: zak?.poloha }, poloha(stav.start).bod); if (!p) return;
+  const zak = stav.zakaznici[telefonZ], p = poloha({ adresa, poloha: vybranaPoloha(adresa) || zak?.poloha }, poloha(stav.start).bod); if (!p) return;
   const den = !azBudou ? $('den').value : k > 0 && stav.zasoba ? posud(stav, d, { kusu: k, naDen: d, bezSlibu: uprava }).nejblizsi : '';
   const c = cestaNavic(stav, d, { id: uprava, zid: telefonZ, den: den && den < d ? d : den, bod: p.bod }, cenaNafty()); if (!c) return;
   const cesta = Math.round(c.celkem), cena = Number($('castka').value || 0), zbude = Math.round(cena - cesta), odKusu = k > 0 && cena > 0 ? Math.ceil(cesta / (cena / k)) : 0;
@@ -528,7 +560,7 @@ function kresliCestu() {
 function otevriSlib(id, naDen, zak) {
   const s = id ? stav.sliby[id] : null;
   if (id && !s) return;
-  uprava = id || null; azBudou = !!s?.azBudou; castkaRucne = false;
+  skryjAdresy(); uprava = id || null; azBudou = !!s?.azBudou; castkaRucne = false;
   $('dlgT').textContent = s ? 'Upravit slib' : 'Slíbit vajíčka';
   $('kdo').innerHTML = volbyLidi(s ? s.kdo : ja);
   $('kdoBox').hidden = !stav.lide.length;
@@ -612,7 +644,7 @@ async function ulozSlib(ev) {
       const puvodni = id ? st.sliby[id] : null;
       if (id && !puvodni) throw stop('Tenhle slib mezitím někdo zrušil.');
       if (dnu) {
-        const u = ulozZakaznika(st, { jmeno, telefon, kdo, adresa, dovoz: veze }, novyZ), r = { dovoz: veze, zakaznik: u.id, jmeno: u.jmeno, kusu, dnu, dalsi: naDen, cena, poznamka, kdo };
+        const u = ulozZakaznika(st, { jmeno, telefon, kdo, adresa, poloha: vybranaPoloha(adresa), dovoz: veze }, novyZ), r = { dovoz: veze, zakaznik: u.id, jmeno: u.jmeno, kusu, dnu, dalsi: naDen, cena, poznamka, kdo };
         const o = posudOpak(st, d, r);
         if (!o.vyjde) throw stop('Vejce už nejsou volná na všechny termíny. Zkus jiný začátek nebo menší počet.');
         return { ...u.stav, opakovani: { ...u.stav.opakovani, [klic]: r } };
@@ -623,7 +655,7 @@ async function ulozSlib(ev) {
         if (!az && !p.vyjde) throw stop('Někdo tě předběhl a vejce už nejsou volná. Vyber jiný termín.');
         if (az) vysledek = p.nejblizsi;
       } else vysledek = puvodni.den;
-      const u = ulozZakaznika(st, { jmeno, telefon, kdo, adresa, dovoz: veze }, novyZ); st = u.stav;
+      const u = ulozZakaznika(st, { jmeno, telefon, kdo, adresa, poloha: vybranaPoloha(adresa), dovoz: veze }, novyZ); st = u.stav;
       st.sliby = { ...st.sliby, [klic]: { zaplaceno: false, predano: 0, vytvoreno: Date.now(), ...puvodni, dovoz: veze, puvodne: puvodni?.den === vysledek ? puvodni.puvodne || '' : '', jmeno: u.jmeno, zakaznik: u.id, kusu, den: vysledek, azBudou: az, cena, poznamka, kdo } };
       return st;
     });
@@ -687,7 +719,7 @@ $('adresa').oninput = kresliPredani;
 $('zAdr').oninput = () => napovedaAdresy($('zAdr').value, 'zAdrT', stav.zakaznici[upravaZ]);
 $('roAdr').oninput = () => napovedaAdresy($('roAdr').value, 'roT', stav.start);
 $('seznam').addEventListener('change', (ev) => { if (ev.target.dataset.jede) zmenRozvoz(ev.target.dataset.jede, { kdo: ev.target.value }); });
-$('fRo').onsubmit = (ev) => { ev.preventDefault(); const adresa = $('roAdr').value.trim(), cesta = nastaveniCesty(); if (Object.values(cesta).some((x) => x < 0)) return toast('Hodnoty nesmí být záporné.'); document.activeElement?.blur(); zmen((st) => ({ ...st, start: adresa ? { ...st.start, adresa } : null, ...cesta }), 'Uloženo.'); };
+$('fRo').onsubmit = (ev) => { ev.preventDefault(); const adresa = $('roAdr').value.trim(), cesta = nastaveniCesty(); if (Object.values(cesta).some((x) => x < 0)) return toast('Hodnoty nesmí být záporné.'); document.activeElement?.blur(); skryjAdresy(); zmen((st) => ({ ...st, start: adresa ? { ...st.start, adresa, ...(vybranaPoloha(adresa) ? { poloha: vybranaPoloha(adresa) } : {}) } : null, ...cesta }), 'Uloženo.'); };
 for (const id of ['roSp', 'roHod', 'roNaf', 'roRy', 'roMin']) $(id).oninput = kresliCenuCesty;
 $('opak').onchange = verdikt;
 $('fOpak').onsubmit = ulozOpak; $('oKonec').onclick = ukonciOpak; $('zavritO').onclick = () => $('dlgO').close();

@@ -20,7 +20,7 @@ export const vychoziStav = (den) => ({
   opakovani: {}, // {zakaznik, jmeno, kusu, dnu, dalsi, cena, poznamka, kdo}; dalsi = první den, který ještě není zapsaný jako slib
   upravy: {}, // vejce nad průměr (+) nebo pod něj a rozbitá (−): {kusu, den, cas, poznamka, kdo}
   rozvozy: {}, // den -> {kdo, poradi (jen ruční), naklad}
-  start: null, // {adresa}, odkud se vyjíždí
+  start: null, // {adresa, poloha}, odkud se vyjíždí
   spotreba: 6, // l na 100 km
   hodina: 200, // Kč za hodinu řidiče
   nafta: 0, // vlastní cena Kč/l, 0 = automaticky
@@ -227,9 +227,9 @@ export function nabidni(stav, text, kolik = 5) {
 }
 
 // Uloží zákazníka podle jména: existujícího doplní, nového založí pod novyId.
-export function ulozZakaznika(stav, { jmeno, telefon, kdo, adresa, dovoz }, novyId) {
+export function ulozZakaznika(stav, { jmeno, telefon, kdo, adresa, poloha, dovoz }, novyId) {
   const id = najdiZakaznika(stav, jmeno) || novyId;
-  const z = { jmeno: jmeno.trim(), telefon: '', adresa: '', dovoz: false, poznamka: '', kdo: kdo || '', ...stav.zakaznici[id], ...(telefon ? { telefon } : {}), ...(adresa ? { adresa } : {}), ...(dovoz === undefined ? {} : { dovoz }) };
+  const z = { jmeno: jmeno.trim(), telefon: '', adresa: '', dovoz: false, poznamka: '', kdo: kdo || '', ...stav.zakaznici[id], ...(telefon ? { telefon } : {}), ...(adresa ? { adresa } : {}), ...(poloha ? { poloha } : {}), ...(dovoz === undefined ? {} : { dovoz }) };
   return { stav: { ...stav, zakaznici: { ...stav.zakaznici, [id]: z } }, id, jmeno: z.jmeno };
 }
 
