@@ -55,6 +55,8 @@ Tyhle údaje nejsou tajné, smí být ve veřejném repozitáři. Data chrání 
 - Krmivo jde do nákladů podle toho, co se zkrmilo, v průměrné ceně z nákupů. Stejný nákup už nezapisuj mezi náklady, počítal by se dvakrát.
 - Zapomenuté krmení se odhadne z posledních zápisů, nejdéle na 14 dní.
 - Porovnání krmiv potřebuje aspoň 14 zapsaných dní. První týden po změně se do snášky nebere, krmivo se projeví se zpožděním.
+- U porovnání je i průměrná délka dne (od východu do západu slunce v okolí Brna). Když se proti předchozímu krmivu liší aspoň o hodinu, appka upozorní, že snášku mohlo změnit světlo.
+- **Náklady → Slepice → Vyplatí se dokoupit slepice?** Výpočet nanečisto. Snášku, krmivo a cenu vejce předvyplní z vašich zápisů, všechno jde přepsat.
 - **Náklady → Slepice.** Každý nákup je vlastní skupina, stáří se počítá samo. Úbytek se odečte ze zvolené skupiny.
 - **Odepsat vejce** na Přehledu eviduje, kolik jste snědli, rozdali nebo rozbili. Do zisku se to nepočítá.
 - **Co je nového** na Přehledu ukazuje sliby a vydaná vejce zapsané na jiném telefonu. Zprávy na zamčený telefon zatím nechodí.
@@ -77,7 +79,6 @@ Tyhle údaje nejsou tajné, smí být ve veřejném repozitáři. Data chrání 
 - **Napsat zprávu** připraví text SMS. Odešleš ji sám ze svého telefonu.
 - **Nastavení → Stáhnout zálohu** uloží všechna data do souboru. Obsahuje kontakty a účty, nedávej ho na GitHub.
 - Obnova ze zálohy nahradí současná data u celé rodiny.
-- Graf snášky vychází z průměru a zapsaných vajec navíc nebo méně.
 
 ## Rozvoz
 
@@ -96,6 +97,7 @@ Tyhle údaje nejsou tajné, smí být ve veřejném repozitáři. Data chrání 
 
 - Zákazník se uloží sám s prvním slibem. Příště ho vyber z nabídky pod jménem.
 - Seznam je v **Sliby → Zákazníci**: telefon, poznámka a čí zákazník to je.
+- **Komu nabídnout přebytek** se na Přehledu ukáže, když je volných vajec aspoň na dva dny snášky (nejméně 30). Navrhne zákazníky, kteří nemají nic slíbeného a nebrali déle než obvykle. Po nabídce se zákazník týden nenavrhuje nikomu z rodiny.
 - Kontakty vidí každý, kdo zná rodinné heslo. Ve veřejném repozitáři nejsou.
 
 ## QR platba
@@ -104,4 +106,4 @@ Tyhle údaje nejsou tajné, smí být ve veřejném repozitáři. Data chrání 
 - U slibu klepni na **QR platba**. Předvyplní se účet toho, kdo vejce slíbil, a jde přepnout.
 - Appka nevidí do banky. Až peníze přijdou, označte slib jako zaplacený. Platbu poznáte podle variabilního symbolu.
 
-Změna hesla: ve Firebase smaž uživatele, založ nového a jeho UID dej do pravidel.
+Změna hesla: ve Firebase otevři **Authentication → Users** a u rodinného účtu zvol **Reset password**. Účet nemaž, nový by měl jiné UID a databáze by ho nepustila.

@@ -29,7 +29,7 @@ export const vychoziStav = (den) => ({
   nafta: 0, // vlastní cena Kč/l, 0 = automaticky
   rychlost: 50, // průměrná km/h
   minut: 5, // na jednu zastávku
-  zakaznici: {}, // {jmeno, telefon, adresa, poloha, dovoz, poznamka, kdo}
+  zakaznici: {}, // {jmeno, telefon, adresa, poloha, dovoz, poznamka, kdo, odbery: [{den, kusu}] z archivovaných slibů, nabidnuto: čas}
   denne: {}, // den -> {vejce (null = nezapsáno), krmeni: {krmivo: {davka, kg}} nebo null, kdo, cas}
   odpisy: {}, // vejce, která se neprodala: {kusu, duvod: doma|rozdano|rozbite, komu, den, cas, kdo}
   krmiva: {}, // {nazev, odmerka, kgOdmerka, konec}
@@ -295,7 +295,7 @@ export function prepocti(stav, stara, nova) {
 // Vyřízené sliby starší 30 dnů se odloží do archivu a zásoba se o ně srovná.
 export function uklid(puvodni, ted) {
   const stav = zapisOpakovane(puvodni, ted);
-  const archiv = {}, sliby = {}, upravy = {}, mesice = { ...stav.mesice };
+  const archiv = {}, sliby = {}, upravy = {}, mesice = { ...stav.mesice }, zakaznici = { ...stav.zakaznici };
   let odecist = 0;
   for (const [id, s] of Object.entries(stav.sliby)) {
     if (s.predano && s.zaplaceno && ted - s.predano > 30 * 864e5) {
@@ -303,6 +303,9 @@ export function uklid(puvodni, ted) {
       const m = denCasu(s.predano).slice(0, 7), a = mesice[m] || { trzby: 0, kusu: 0 };
       mesice[m] = { ...a, trzby: a.trzby + (+s.cena || 0), kusu: a.kusu + s.kusu };
       if (stav.zasoba && s.predano > stav.zasoba.cas) odecist += s.kusu;
+      // U zákazníka zůstane posledních pár odběrů, ať je vidět, kdo dlouho nebral.
+      const z = zakaznikSlibu(stav, s);
+      if (z) zakaznici[z] = { ...zakaznici[z], odbery: [...(zakaznici[z].odbery || []), { den: denCasu(s.predano), kusu: s.kusu }].sort((a, b) => (a.den < b.den ? -1 : 1)).slice(-6) };
     } else sliby[id] = s;
   }
   for (const [id, u] of Object.entries(stav.upravy)) {
@@ -313,5 +316,5 @@ export function uklid(puvodni, ted) {
   }
   const stare = plusDny(denCasu(ted), -60), rozvozy = Object.fromEntries(Object.entries(stav.rozvozy).filter(([d]) => d >= stare));
   const zasoba = stav.zasoba && odecist ? { ...stav.zasoba, pocet: stav.zasoba.pocet - odecist } : stav.zasoba;
-  return { stav: { ...stav, sliby, upravy, zasoba, mesice, rozvozy }, archiv };
+  return { stav: { ...stav, sliby, upravy, zasoba, mesice, rozvozy, zakaznici }, archiv };
 }

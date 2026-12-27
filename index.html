@@ -77,7 +77,7 @@ nav .hl{background:var(--yolk);font-size:16px;font-weight:800;border-radius:14px
 </style>
   <section id="v-prehled">
     <div class="hero"><div class="w" id="hero"></div></div>
-    <div class="w"><div id="alerty"></div><div id="predat"></div>
+    <div class="w"><div id="alerty"></div><div id="predat"></div><div id="prebytek"></div>
       <div id="dnyT"><h2>Dalších 14 dní</h2><p class="mut">Kolik ještě můžeš slíbit. Počítají se jen vejce sebraná nejpozději den předem. Klepni na den a slib rovnou zapíšeš.</p></div>
       <div class="dny" id="dny"></div>
       <style>
@@ -159,7 +159,7 @@ dialog h2{margin:0}.top{display:flex;justify-content:space-between;align-items:c
 .zast .m{font-size:14px;color:var(--mut);overflow-wrap:anywhere}.zast .a{display:flex;gap:8px;margin-top:4px}.zast .a button{flex:none;min-width:48px}.zast .a button:last-child{flex:1}
 .nav{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font-weight:800;text-decoration:none;margin-top:12px}
 .ozn{border:1.5px solid var(--red);border-radius:12px;padding:4px 12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}.ozn button{border:0;background:none;padding:0;text-decoration:underline;flex:none}
-#verdikt{border-radius:14px;padding:12px 14px;margin-top:16px;background:var(--soft);font-weight:600}#verdikt.ne{background:light-dark(#fdeae7,#46211b)}
+#verdikt,#qV{border-radius:14px;padding:12px 14px;margin-top:16px;background:var(--soft);font-weight:600}#verdikt.ne,#qV.ne{background:light-dark(#fdeae7,#46211b)}
 .nas:not(:empty){border:1px solid var(--line);border-radius:12px;margin-top:6px;overflow:hidden}.nas button{display:block;width:100%;border:0;border-radius:0;text-align:left;background:none;padding:10px 14px;min-height:46px;font-weight:600;overflow-wrap:anywhere}.nas button+button{border-top:1px solid var(--line)}.nas p{padding:10px 14px;margin:0}
 #cestaT{border-radius:14px;padding:12px 14px;margin-top:10px;background:var(--soft)}#cestaT.ne{background:light-dark(#fdeae7,#46211b)}#cestaT p{font-size:14px;margin-top:4px}
 #verdikt button{width:100%;margin-top:10px}
@@ -266,6 +266,20 @@ dialog h2{margin:0}.top{display:flex;justify-content:space-between;align-items:c
   <label for="bDuv">Důvod</label><select id="bDuv"><option value="uhynula">Uhynula</option><option value="vyrazena">Vyřazená</option><option value="prodana">Prodaná</option></select>
   <p id="bE" class="red" role="alert" style="margin-top:10px"></p>
   <button class="hl" id="bUloz" style="width:100%;margin-top:12px;min-height:52px;font-weight:800">Zapsat úbytek</button>
+</form></dialog>
+<dialog id="dlgKup" aria-labelledby="dlgKupT"><form id="fKup" novalidate>
+  <div class="top"><h2 id="dlgKupT">Vyplatí se dokoupit?</h2><button type="button" data-zavri="dlgKup">Zavřít</button></div>
+  <p class="mut" style="margin-top:8px">Výpočet nanečisto, nic se neuloží.</p>
+  <div class="row" style="align-items:end"><div style="flex:1"><label for="qKs">Kolik slepic</label><input id="qKs" type="number" inputmode="numeric" min="0" max="100000" step="1" autocomplete="off"></div><div style="flex:1"><label for="qCena">Cena za kus (Kč)</label><input id="qCena" type="number" inputmode="decimal" min="0" max="100000" step="0.01" autocomplete="off"></div></div>
+  <div class="row" style="align-items:end"><div style="flex:1"><label for="qTyd">Nesou za (týdnů)</label><input id="qTyd" type="number" inputmode="numeric" min="0" max="100" step="1" autocomplete="off"></div><div style="flex:1"><label for="qRok">Jak dlouho je necháte</label><select id="qRok"><option value="1">Rok</option><option value="2">2 roky</option><option value="3">3 roky</option><option value="4">4 roky</option></select></div></div>
+  <div id="qV" role="status"></div><div id="qR"></div>
+  <h2 style="margin-top:24px">Z čeho se počítá</h2>
+  <label for="qSn">Vajec denně na 100 slepic</label><input id="qSn" type="number" inputmode="decimal" min="0" max="100" step="0.1" autocomplete="off"><p class="mut" id="qSnT" style="margin-top:6px;font-size:14px"></p>
+  <label for="qPro">Kolik procent vajec navíc prodáte</label><input id="qPro" type="number" inputmode="decimal" min="0" max="100" step="1" autocomplete="off">
+  <label for="qVej">Prodejní cena vejce (Kč)</label><input id="qVej" type="number" inputmode="decimal" min="0" max="100000" step="0.01" autocomplete="off"><p class="mut" id="qVejT" style="margin-top:6px;font-size:14px"></p>
+  <label for="qKrm">Krmivo na slepici (Kč denně)</label><input id="qKrm" type="number" inputmode="decimal" min="0" max="100000" step="0.01" autocomplete="off"><p class="mut" id="qKrmT" style="margin-top:6px;font-size:14px"></p>
+  <label for="qDal">Další péče na slepici (Kč měsíčně)</label><input id="qDal" type="number" inputmode="decimal" min="0" max="100000" step="0.01" autocomplete="off"><p class="mut" id="qDalT" style="margin-top:6px;font-size:14px">Podestýlka, vitamíny, veterinář. Nepovinné.</p>
+  <p class="mut" style="margin-top:14px;font-size:14px">Nepočítá se úhyn, rozvoz, vaše práce navíc ani větší kurník.</p>
 </form></dialog>
 <dialog id="dlgSaz" aria-labelledby="dlgSazT"><form id="fSaz" novalidate>
   <div class="top"><h2 id="dlgSazT">S čím se počítá</h2><button type="button" data-zavri="dlgSaz">Zavřít</button></div>

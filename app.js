@@ -2,6 +2,7 @@
 import { dnes, plusDny, rozdilDnu, snaskaDne, zasobaDnes, sberZapocten, vyhled, posud, denCasu, plusMesic, podilNakladu, vyhodnot, vyhodnotRok, tydneVolno, cenaZa, kPrepoctu, prepocti, zakaznikSlibu, najdiZakaznika, nabidni, ulozZakaznika, telefonCislo, novaChyba, posudOpak, jeCoZapsat, skutecnaSnaska, navrhPrumeru, overZalohu, zapsano } from './logic.js';
 import { skladKrmiva, dochazi, neseOd, zivych, slepic, vekSlepic, narozeni, obdobiKrmiv, predvyplnKrmeni, chybiZapis, novinky } from './chov.js';
 import { sazba, maSazbu, bezi, kwhDenne, hodinDenne, odpis, KURNIK } from './provoz.js';
+import { jePrebytek, komuNabidnout, podkladyDokupu, dokup } from './rady.js';
 import { mistoZAdresy, poloha, rozvozy, presun, navrhSpojeni, navigace, cenaCesty, cestaNavic } from './rozvoz.js';
 import { navrhy, nactiSeznam } from './naseptavac.js';
 import { nactiNaftu } from './nafta.js';
@@ -100,7 +101,7 @@ function kresliPrehled() {
       <div class="sberQ"><p style="margin-top:12px;font-weight:600">Je v tom už dnešní sběr?</p><div class="seg" style="margin:6px 0 10px"><button type="button" data-sber="ano" aria-pressed="false">Ano, je</button><button type="button" data-sber="ne" aria-pressed="false">Ještě ne</button></div></div>`;
     $('fPrvni').onsubmit = (ev) => { ev.preventDefault(); ulozZasobu($('prvni').value); };
     kresliSber();
-    $('alerty').innerHTML = $('predat').innerHTML = $('dny').innerHTML = $('graf').innerHTML = '';
+    $('alerty').innerHTML = $('predat').innerHTML = $('prebytek').innerHTML = $('dny').innerHTML = $('graf').innerHTML = '';
     return;
   }
   const v = vyhled(stav, d), doma = Math.max(0, zasobaDnes(stav, d)), volnych = v[0].volnych;
@@ -124,6 +125,7 @@ function kresliPrehled() {
   const dnesVozi = kPredani.filter(([, s]) => s.dovoz).length;
   $('predat').innerHTML = kPredani.length ? `<h2>Dnes předat</h2>${dnesVozi ? `<button data-jdirozvoz class="hl" style="width:100%">Naplánovat dnešní rozvoz (${dnesVozi})</button>` : ''}${kPredani.map(radekSlibu).join('')}` : '';
 
+  kresliPrebytek(volnych);
   const dny = v.slice(0, 14), max = Math.max(1, ...dny.map((x) => x.volnych));
   $('dny').innerHTML = dny.map((x) => {
     const kdo = Object.values(stav.sliby).filter((s) => !s.predano && (s.den < d ? d : s.den) === x.den).map((s) => `${s.jmeno} ${s.kusu}`).join(', ');
@@ -131,6 +133,27 @@ function kresliPrehled() {
   }).join('');
   kresliGraf();
 }
+
+/* ---------- přebytek ---------- */
+let nabVse = false;
+function kresliPrebytek(volnych) {
+  const d = dnes(), v = jePrebytek(stav, d, volnych) ? komuNabidnout(stav, d) : [], videt = nabVse ? v : v.slice(0, 3);
+  $('prebytek').innerHTML = v.length ? `<h2>Komu nabídnout přebytek</h2><p class="mut">Volných je ${cislo(volnych)} ks. Tihle zákazníci nemají nic slíbeného a dlouho nebrali.</p>${videt.map((x) => {
+    const c = telefonCislo(x.z.telefon), popis = [x.pred === null ? 'zatím bez odběru' : `naposledy před ${cislo(x.pred)} dny`, x.rytmus && `jindy po ${cislo(x.rytmus)} dnech`, x.obvykle && `obvykle ${cislo(x.obvykle)} ks`, x.z.kdo && `zákazník: ${x.z.kdo}`].filter(Boolean).join(' · ');
+    return `<div class="s"><strong>${e(x.z.jmeno)}</strong><span class="m">${e(popis)}${x.dluh ? ` · <span class="red">dluží ${kc(x.dluh)}</span>` : ''}</span><div class="tel">${c ? `<a href="tel:${c}">Zavolat ${e(x.z.telefon)}</a>` : ''}<button data-nenabizet="${e(x.id)}">Teď nenabízet</button></div>
+      <div class="a"><button data-nabidnout="${e(x.id)}">Napsat nabídku</button><button data-slibit="${e(x.id)}">Slíbit</button></div></div>`;
+  }).join('')}${v.length > 3 ? `<button data-nabvse style="width:100%;margin-top:12px">${nabVse ? 'Ukázat jen první tři' : `Ukázat další (${v.length - 3})`}</button>` : ''}` : '';
+}
+// Značku vidí celá rodina, ať jednomu člověku nepíšou dva.
+const oznacNabidku = (id, text) => { const z = stav.zakaznici[id]; if (!z) return; const drive = z.nabidnuto || 0, dej = (cas) => (st) => (st.zakaznici[id] ? { ...st, zakaznici: { ...st.zakaznici, [id]: { ...st.zakaznici[id], nabidnuto: cas } } } : st); return zmen(dej(Date.now()), text, () => zmen(dej(drive))); };
+function otevriNabidku(id) {
+  const x = komuNabidnout(stav, dnes()).find((k) => k.id === id); if (!x) return;
+  smsId = null; nabizim = id; $('sSeg').hidden = true; $('dlgST').textContent = `Nabídka: ${x.z.jmeno}`;
+  const c = telefonCislo(x.z.telefon); $('sPos').hidden = !c; $('sPos').dataset.cislo = c || '';
+  $('sText').value = `Dobrý den, máme teď vajíčka navíc. Nechcete si nějaká vzít?${x.obvykle ? ` Obvykle berete ${cislo(x.obvykle)} ks.` : ''}${stav.cena ? ` Cena je ${kc(stav.cena)} za kus.` : ''}${ja ? ` ${ja}` : ''}`;
+  odkazSms(); $('dlgS').showModal();
+}
+const nabidkaOdeslana = () => { if (nabizim) { const id = nabizim; nabizim = null; oznacNabidku(id, `${stav.zakaznici[id]?.jmeno}: nabídnuto. Znovu navrhnu nejdřív za týden.`); } };
 
 function kresliGraf() {
   const d = dnes(), v = skutecnaSnaska(stav, d);
@@ -322,10 +345,10 @@ async function ukonciOpak() {
 }
 
 /* ---------- zpráva zákazníkovi ---------- */
-let smsId = null;
+let smsId = null, nabizim = null; // nabizim = komu se právě píše nabídka přebytku
 function otevriSms(id) {
   const s = stav.sliby[id]; if (!s) return;
-  smsId = id; $('dlgST').textContent = `Zpráva: ${s.jmeno}`;
+  smsId = id; nabizim = null; $('sSeg').hidden = false; $('dlgST').textContent = `Zpráva: ${s.jmeno}`;
   const c = telefonCislo(stav.zakaznici[zakaznikSlibu(stav, s)]?.telefon); $('sPos').hidden = !c; $('sPos').dataset.cislo = c || '';
   sablona(s.predano ? 'platba' : 'hotovo'); $('dlgS').showModal();
 }
@@ -466,7 +489,7 @@ function kresliKrmivo() {
   let h = `<h2 style="margin-top:12px">Sklad krmiva</h2>${ziva.map(karta).join('') || '<p class="mut">Založ každé krmivo, které slepicím dáváte. Spotřeba se pak odečítá z denního zápisu.</p>'}
     <button class="hl" data-krmivo="" style="width:100%;min-height:52px;font-weight:800;margin-top:14px">+ Přidat krmivo</button>${ziva.length ? `<button data-denne="${d}" style="width:100%;margin-top:8px">Zapsat dnešní krmení</button>` : ''}`;
   const o = obdobiKrmiv(stav, d);
-  if (vse.length) h += '<h2>Porovnání krmiv</h2>' + (o.length ? `<p class="mut">Je to vodítko, ne důkaz. Snášku mění i délka dne, pelichání a stáří slepic.</p>${o.map((u, i) => [u, o[i - 1]]).slice(-6).reverse().map(([u, p]) => obdobi1(u, p)).join('')}` : '<p class="mut">Ukáže se, jakmile bude v denních zápisech krmení i vejce.</p>');
+  if (vse.length) h += '<h2>Porovnání krmiv</h2>' + (o.length ? `<p class="mut">Je to vodítko, ne důkaz. Snášku mění i délka dne, pelichání a stáří slepic. Když v kurníku přisvěcujete, délka dne hraje menší roli.</p>${o.map((u, i) => [u, o[i - 1]]).slice(-6).reverse().map(([u, p]) => obdobi1(u, p)).join('')}` : '<p class="mut">Ukáže se, jakmile bude v denních zápisech krmení i vejce.</p>');
   if (stara.length) h += `<h2>Už nepoužívaná</h2>${stara.map(karta).join('')}`;
   const poh = Object.entries(stav.sklad).sort((a, b) => b[1].cas - a[1].cas).slice(0, 10);
   if (poh.length) h += `<h2>Poslední pohyby na skladu</h2>${poh.map(([id, p]) => `<div class="li"><span><b>${p.druh === 'nakup' ? '+' : 'Zbývá '}${kg(p.kg)}</b> ${e(stav.krmiva[p.krmivo]?.nazev || '')}<span class="mut" style="display:block;font-size:14px">${e([p.druh === 'nakup' ? (p.castka ? koruny(p.castka) : 'bez ceny') : 'srovnání skladu', datumCely(p.den), p.poznamka, p.kdo].filter(Boolean).join(' · '))}</span></span><button data-pohsmaz="${e(id)}">Smazat</button></div>`).join('')}`;
@@ -475,8 +498,11 @@ function kresliKrmivo() {
 function obdobi1(u, p) {
   const jm = u.ids.map((id) => stav.krmiva[id]?.nazev || 'Smazané krmivo').join(' + '), r = (a, b) => `<span>${a}</span><b>${b}</b>`;
   const ted = u.na100 ?? u.denne, driv = p && (u.na100 !== null && p.na100 !== null ? p.na100 : u.na100 === null && p.na100 === null ? p.denne : null), zmena = driv ? (ted / driv - 1) * 100 : null;
-  return `<div class="s"><strong>${e(jm)}</strong><span class="m">${e(datumCely(u.od))} až ${e(datumCely(u.konec))} · zapsaných dní: ${cislo(u.zapisu)}</span><div class="tb">${r('Vajec denně', cislo(u.denne) + ' ks')}${u.na100 !== null ? r('Vajec denně na 100 nosnic', desetinne(Math.round(u.na100 * 10) / 10)) : ''}${u.dost && zmena !== null && p.zapisu >= 3 ? r('Snáška proti předchozímu', `${zmena > 0 ? '+' : ''}${desetinne(Math.round(zmena * 10) / 10)} %`) : ''}${r('Krmiva denně', kg(u.kgDen))}${u.gVejce ? r('Krmiva na vejce', cislo(u.gVejce) + ' g') : ''}${u.kcDen ? r('Stojí denně', koruny(u.kcDen)) : ''}${u.kcVejce ? r('Krmivo na vejce', naKus(u.kcVejce)) : ''}</div>
-    ${u.dost ? '' : '<p class="mut" style="font-size:14px;margin-top:6px">Zatím krátké na závěr, počkej aspoň na 14 zapsaných dní.</p>'}${u.nesouOd !== u.nesouDo || (p && p.nesouDo !== u.nesouOd) ? `<p style="font-size:14px;margin-top:6px">Pozor, změnil se i počet nosnic: ${cislo(p ? p.nesouDo : u.nesouOd)} → ${cislo(u.nesouDo)}.</p>` : ''}</div>`;
+  // Delší den snášku zvedá, kratší sráží. Kolik přesně, se z dat oddělit nedá, proto jen upozornění.
+  const svetla = p ? u.svetlo - p.svetlo : 0, jiny = `Den byl průměrně o ${hodinT(Math.abs(svetla))} ${svetla > 0 ? 'delší' : 'kratší'} než u předchozího krmiva.`;
+  const oSvetle = Math.abs(svetla) < 1 ? '' : u.dost && zmena !== null && p.zapisu >= 3 && Math.abs(zmena) >= 3 ? `${jiny} ${zmena > 0 === svetla > 0 ? `${zmena > 0 ? 'Vyšší' : 'Nižší'} snášku tak mohlo způsobit i světlo, nejen krmivo.` : `Snáška přesto ${zmena > 0 ? 'stoupla' : 'klesla'}, světlo to tedy nevysvětluje.`}` : `${jiny} Počítej s tím, že snášku mění i světlo.`;
+  return `<div class="s"><strong>${e(jm)}</strong><span class="m">${e(datumCely(u.od))} až ${e(datumCely(u.konec))} · zapsaných dní: ${cislo(u.zapisu)}</span><div class="tb">${r('Vajec denně', cislo(u.denne) + ' ks')}${u.na100 !== null ? r('Vajec denně na 100 nosnic', desetinne(Math.round(u.na100 * 10) / 10)) : ''}${u.dost && zmena !== null && p.zapisu >= 3 ? r('Snáška proti předchozímu', `${zmena > 0 ? '+' : ''}${desetinne(Math.round(zmena * 10) / 10)} %`) : ''}${r('Délka dne průměrně', hodinT(u.svetlo))}${r('Krmiva denně', kg(u.kgDen))}${u.gVejce ? r('Krmiva na vejce', cislo(u.gVejce) + ' g') : ''}${u.kcDen ? r('Stojí denně', koruny(u.kcDen)) : ''}${u.kcVejce ? r('Krmivo na vejce', naKus(u.kcVejce)) : ''}</div>
+    ${u.dost ? '' : '<p class="mut" style="font-size:14px;margin-top:6px">Zatím krátké na závěr, počkej aspoň na 14 zapsaných dní.</p>'}${oSvetle ? `<p style="font-size:14px;margin-top:6px">${oSvetle}</p>` : ''}${u.nesouOd !== u.nesouDo || (p && p.nesouDo !== u.nesouOd) ? `<p style="font-size:14px;margin-top:6px">Pozor, změnil se i počet nosnic: ${cislo(p ? p.nesouDo : u.nesouOd)} → ${cislo(u.nesouDo)}.</p>` : ''}</div>`;
 }
 let upravaK = null;
 function otevriKrmivo(id) {
@@ -523,10 +549,34 @@ function kresliSlepice() {
   let h = `<h2 style="margin-top:12px">Slepice</h2>`;
   if (sk.length) h += `<p class="big" style="font-size:56px">${cislo(c.celkem)}<small>slepic</small></p><p>${c.nesou === c.celkem ? 'Všechny už nesou.' : `Z toho nese ${cislo(c.nesou)}.`}${nesly ? ` Naposledy snášejí ${cislo(posl.reduce((n, x) => n + stav.denne[x].vejce, 0) / nesly * 100)} vajec denně na 100 nosnic.` : ''}</p>`;
   h += sk.map(([id, s]) => { const n = zivych(stav, id, d), vek = vekSlepic(s, d); return `<div class="s"><button class="t" data-skupina="${e(id)}"><span><strong>${e(s.nazev)}</strong><span class="m">${vek ? `stáří ${e(vek)}` : 'stáří neznámé'} · od ${e(datumCely(s.den))}${s.nese > d ? ` · mají začít nést ${e(datumCely(s.nese))}` : ''}</span></span><span class="n">${cislo(n)} ks</span></button>${n ? `<div class="a"><button data-ubytek="${e(id)}">Zapsat úbytek</button></div>` : ''}</div>`; }).join('') || '<p class="mut">Zapiš slepice, které teď máte. Každý další nákup přidej jako novou skupinu, ať se nemíchá stáří.</p>';
-  h += '<button class="hl" data-skupina="" style="width:100%;min-height:52px;font-weight:800;margin-top:14px">+ Přidat slepice</button>';
+  h += '<button class="hl" data-skupina="" style="width:100%;min-height:52px;font-weight:800;margin-top:14px">+ Přidat slepice</button><button data-dokup style="width:100%;margin-top:8px">Vyplatí se dokoupit slepice?</button>';
   const ub = Object.entries(stav.ubytky).sort((a, b) => (a[1].den < b[1].den ? 1 : -1)).slice(0, 10);
   if (ub.length) h += `<h2>Úbytky</h2>${ub.map(([id, u]) => `<div class="li"><span><b>−${cislo(u.pocet)}</b> <span class="mut" style="font-size:14px">${e([stav.slepice[u.skupina]?.nazev, UBYTKY[u.duvod], datumCely(u.den), u.kdo].filter(Boolean).join(' · '))}</span></span><button data-ubsmaz="${e(id)}">Smazat</button></div>`).join('')}`;
   $('n-slepice').innerHTML = h;
+}
+// Výpočet nanečisto, nic se neukládá.
+const POLE_DOKUPU = { pocet: 'qKs', cenaKs: 'qCena', tydnu: 'qTyd', roky: 'qRok', na100: 'qSn', krmivo: 'qKrm', dalsi: 'qDal', cena: 'qVej', prodano: 'qPro' };
+let obalyKs = 0;
+function otevriDokup() {
+  const p = podkladyDokupu(stav, dnes()), h = (n, m = 100) => (n === null ? '' : Math.round(n * m) / m); obalyKs = p.obaly;
+  $('qKs').value = 20; $('qRok').value = 2; $('qPro').value = 100; $('qCena').value = h(p.cenaKs, 1); $('qTyd').value = p.tydnu ?? ''; $('qSn').value = p.na100 === null ? '' : Math.min(100, h(p.na100, 1)); $('qKrm').value = h(p.krmivo); $('qDal').value = h(p.dalsi); $('qVej').value = h(p.cena);
+  $('qSnT').textContent = p.snaskaZ === 'zapis' ? 'Vaše snáška za posledních 30 dní. Za celou dobu bývá jiná, v zimě a se stářím klesá.' : p.snaskaZ ? 'Z nastaveného průměru a počtu nosnic. Zpřesní se po týdnu denních zápisů.' : 'Zatím nemáte zapsané slepice, doplň odhad.';
+  $('qKrmT').textContent = p.krmivo === null ? 'Z vašich zápisů to zatím nejde spočítat. Doplní se samo po týdnu zapsaného krmení s cenou.' : 'Z vašich zápisů za posledních 30 dní.';
+  $('qVejT').textContent = p.cenaZ === 'prodej' ? 'Průměr z vašich prodejů za poslední tři měsíce.' : p.cenaZ ? 'Cena z Nastavení.' : '';
+  kresliDokup(); $('dlgKup').showModal();
+}
+function kresliDokup() {
+  const v = Object.fromEntries(Object.entries(POLE_DOKUPU).map(([k, id]) => [k, $(id).value === '' ? null : Number($(id).value)])), box = $('qV');
+  const chybi = [['pocet', 'počet slepic'], ['cenaKs', 'cenu slepice'], ['tydnu', 'za kolik týdnů začnou nést'], ['na100', 'snášku'], ['krmivo', 'krmivo'], ['cena', 'cenu vejce'], ['prodano', 'kolik vajec prodáte']].filter(([k]) => v[k] === null).map((x) => x[1]);
+  box.className = '';
+  if (chybi.length) { box.innerHTML = `Doplň ${e(chybi.length > 1 ? `${chybi.slice(0, -1).join(', ')} a ${chybi.at(-1)}` : chybi[0])}.`; $('qR').innerHTML = ''; return; }
+  if (Object.values(v).some((x) => x < 0) || !(v.pocet > 0) || v.prodano > 100 || v.na100 > 100) { box.className = 'ne'; box.textContent = 'Zkontroluj čísla. Počet musí být aspoň jedna, snáška i prodej nejvýš 100.'; $('qR').innerHTML = ''; return; }
+  const r = dokup({ ...v, dalsi: v.dalsi || 0, obaly: obalyKs }), doba = v.roky === 1 ? 'Za rok' : `Za ${v.roky} ${v.roky < 5 ? 'roky' : 'let'}`, mes = r.zaplacenoMesicu === null ? 0 : Math.max(1, Math.ceil(r.zaplacenoMesicu)), volnych = stav.zasoba ? vyhled(stav, dnes())[0].volnych : 0;
+  const li = (n, h) => `<div class="li p"><span>${n}</span><b>${h}</b></div>`;
+  box.className = r.zisk > 0 ? '' : 'ne';
+  box.innerHTML = `${r.zisk > 0 ? `Vyplatí se. ${doba} přinesou ${koruny(r.zisk)}.` : `Nevyplatí se. ${doba} proděláte ${koruny(-r.zisk)}.`}${r.zisk > 0 && mes ? `<p style="font-weight:400;font-size:14px;margin-top:4px">Zaplatí se zhruba za ${mes} ${mes === 1 ? 'měsíc' : mes < 5 ? 'měsíce' : 'měsíců'}.</p>` : ''}${jePrebytek(stav, dnes(), volnych) ? `<p class="red" style="font-size:14px;margin-top:4px">Teď máte ${cislo(volnych)} volných vajec. Nejdřív zvaž, jestli prodáte i ta navíc.</p>` : ''}`;
+  $('qR').innerHTML = li('Vajec navíc týdně', `${cislo(r.tydne)} ks`) + li('Stačí prodat', r.staciProdat === null ? '<span class="red">nestačí ani všechna</span>' : `${Math.ceil(r.staciProdat - 1e-6)} % vajec navíc`) + li('Slepice koupit nejvýš za', r.cenaNejvic > 0 ? koruny(Math.floor(r.cenaNejvic)) : '<span class="red">ani zadarmo</span>')
+    + li('Tržby navíc', koruny(r.trzby)) + li('Koupě slepic', koruny(-r.koupe)) + li('Krmivo', koruny(-r.krmivo)) + (r.dalsi ? li('Další péče', koruny(-r.dalsi)) : '') + (r.obaly > 0.5 ? li('Obaly', koruny(-r.obaly)) : '');
 }
 let upravaG = null, neseRucne = false;
 const vekZadany = () => ($('gVek').value === '' ? null : Number($('gVek').value));
@@ -989,6 +1039,10 @@ document.addEventListener('click', (ev) => {
   else if (D.upsmaz) zmen((st) => smazUpravu(st, D.upsmaz), 'Úprava je smazaná.');
   else if ('zak' in D) otevriZakaznika(D.zak);
   else if (D.vyber) { vyberZakaznika(D.vyber); $('kusu').focus(); }
+  else if (D.nabidnout) otevriNabidku(D.nabidnout);
+  else if (D.nenabizet) oznacNabidku(D.nenabizet, 'Znovu navrhnu nejdřív za týden.');
+  else if ('nabvse' in D) { nabVse = !nabVse; kresli(); }
+  else if ('dokup' in D) otevriDokup();
   else if (D.slibit) otevriSlib(null, null, D.slibit);
   else if (D.qr) otevriQr(D.qr);
   else if (D.ucsmaz) zmen((st) => { const { [D.ucsmaz]: _, ...zb } = st.ucty; return { ...st, ucty: zb }; }, `${D.ucsmaz}: účet je smazaný.`);
@@ -1012,8 +1066,8 @@ for (const id of ['roSp', 'roHod', 'roNaf', 'roRy', 'roMin']) $(id).oninput = kr
 $('opak').onchange = verdikt;
 $('fOpak').onsubmit = ulozOpak; $('oKonec').onclick = ukonciOpak; $('zavritO').onclick = () => $('dlgO').close();
 $('oKs').oninput = () => { const r = stav.opakovani[upravaO], k = cele($('oKs').value); if (r?.cena && k > 0) $('oCena').value = cenaZa(k, r.cena / r.kusu); };
-$('sText').oninput = odkazSms;
-$('sKop').onclick = async () => { try { await navigator.clipboard.writeText($('sText').value); $('sKop').textContent = 'Zkopírováno'; } catch { $('sText').select(); $('sKop').textContent = 'Označeno, zkopíruj ručně'; } setTimeout(() => { $('sKop').textContent = 'Zkopírovat text'; }, 2500); };
+$('sText').oninput = odkazSms; $('sPos').onclick = nabidkaOdeslana;
+$('sKop').onclick = async () => { try { await navigator.clipboard.writeText($('sText').value); $('sKop').textContent = 'Zkopírováno'; nabidkaOdeslana(); } catch { $('sText').select(); $('sKop').textContent = 'Označeno, zkopíruj ručně'; } setTimeout(() => { $('sKop').textContent = 'Zkopírovat text'; }, 2500); };
 $('zaloha').onclick = stahniZalohu; $('obnovit').onclick = () => $('zalF').click(); $('zalF').onchange = nactiZalohu;
 $('znovu').hidden = !zkusebni; $('znovu').onclick = () => { if ($('znovu').dataset.jiste) return sklad.znovu(); $('znovu').dataset.jiste = 1; $('znovu').textContent = 'Opravdu vymazat všechno?'; setTimeout(() => { delete $('znovu').dataset.jiste; $('znovu').textContent = 'Vymazat ukázku a začít znovu'; }, 4000); };
 $('fDen').onsubmit = ulozDen; $('dDen').onchange = () => { if ($('dDen').value) nactiDen($('dDen').value); }; $('dSmaz').onclick = smazDen;
@@ -1025,7 +1079,7 @@ $('fPoh').onsubmit = ulozPohyb;
 $('fSle').onsubmit = ulozSkupinu; $('gSmaz').onclick = smazSkupinu;
 for (const id of ['gDen', 'gVek', 'gVekJ']) $(id).oninput = dopoctiNese;
 $('gNese').oninput = () => { neseRucne = $('gNese').value !== ''; };
-$('fUby').onsubmit = ulozUbytek;
+$('fUby').onsubmit = ulozUbytek; $('fKup').addEventListener('input', kresliDokup); $('fKup').onsubmit = (ev) => { ev.preventDefault(); document.activeElement?.blur(); };
 $('fSaz').onsubmit = ulozSazby; $('fPro').onsubmit = ulozPrubezne; $('fPro').addEventListener('input', nahledPrubezne);
 $('vSmaz').onclick = async () => { const id = upravaP, p = stav.prubezne[id]; if (p) { $('dlgPro').close(); await smazZaznam('prubezne', id, `${p.nazev}: smazáno.`); } };
 $('nDruh').onchange = () => { if ($('nDruh').value === KURNIK && $('nMes').value === '1') { $('nMes').value = 120; rozpis(); } };
@@ -1115,7 +1169,7 @@ nactiNaftu().then((n) => { if (!n || (naftaAuto && n.den < naftaAuto.den)) retur
 try {
   sklad = await otevri({
     data: (s) => { const prvni = !stav; stav = s; ukaz('app'); kresli(); dopisOpakovane(); ohlasNove(prvni); },
-    prihlaseni: (ano) => { stav = null; for (const d of ['dlg', 'dlgN', 'dlgQ', 'dlgZ', 'dlgO', 'dlgS', 'dlgDen', 'dlgOdp', 'dlgKrm', 'dlgPoh', 'dlgSle', 'dlgUby', 'dlgSaz', 'dlgPro']) if ($(d).open) $(d).close(); ukaz(ano ? 'cekani' : 'login'); },
+    prihlaseni: (ano) => { stav = null; for (const d of ['dlg', 'dlgN', 'dlgQ', 'dlgZ', 'dlgO', 'dlgS', 'dlgDen', 'dlgOdp', 'dlgKrm', 'dlgPoh', 'dlgSle', 'dlgUby', 'dlgSaz', 'dlgPro', 'dlgKup']) if ($(d).open) $(d).close(); ukaz(ano ? 'cekani' : 'login'); },
     chyba: (x) => { stav = null; ukaz('cekani'); $('cekT').textContent = popisChyby(x).replace(', nic se neuložilo', ''); },
   });
 } catch (x) { console.error(x); $('cekT').textContent = 'Appku se nepodařilo spustit. Zkontroluj údaje v config.js.'; }

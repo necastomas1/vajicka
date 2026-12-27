@@ -84,6 +84,13 @@ export function vekSlepic(s, den) {
   return [r && `${r} ${r === 1 ? 'rok' : r < 5 ? 'roky' : 'let'}`, m && `${m} ${m === 1 ? 'měsíc' : m < 5 ? 'měsíce' : 'měsíců'}`].filter(Boolean).join(' ');
 }
 
+/* ---------- délka dne ---------- */
+// Hodiny od východu do západu slunce pro okolí Brna (49,2° s. š.), přesnost v řádu minut.
+export function delkaDne(den) {
+  const n = rozdilDnu(den.slice(0, 4) + '-01-01', den) + 1, r = Math.PI / 180, sklon = -23.44 * Math.cos(2 * Math.PI * (n + 10) / 365.25) * r, s = 49.2 * r;
+  return 24 / Math.PI * Math.acos((Math.sin(-0.833 * r) - Math.sin(s) * Math.sin(sklon)) / (Math.cos(s) * Math.cos(sklon)));
+}
+
 /* ---------- porovnání krmiv ---------- */
 // Období, kdy se krmilo stejným krmivem. Počítají se jen dny, kde je zapsané krmení i vejce.
 export function obdobiKrmiv(stav, den) {
@@ -105,7 +112,7 @@ export function obdobiKrmiv(stav, den) {
     // Krmivo se projeví se zpožděním, první týden po změně se do snášky nebere.
     const sn = i && dost ? u.dny.filter((x) => rozdilDnu(od, x.den) >= 7) : u.dny, soucet = (p, k) => p.reduce((n, x) => n + x[k], 0);
     const vejce = soucet(sn, 'vejce'), nesou = soucet(sn, 'nesou'), kg = soucet(u.dny, 'kg'), kc = soucet(u.dny, 'kc'), vse = soucet(u.dny, 'vejce'), n = u.dny.length;
-    return { ids: u.ids, od, konec, zapisu: n, dost, denne: vejce / sn.length, na100: nesou ? vejce / nesou * 100 : null, kgDen: kg / n, kcDen: kc / n, gVejce: vse ? kg * 1000 / vse : null, kcVejce: vse ? kc / vse : null, nesouOd: u.dny[0].nesou, nesouDo: u.dny.at(-1).nesou };
+    return { ids: u.ids, od, konec, zapisu: n, dost, denne: vejce / sn.length, svetlo: sn.reduce((n, x) => n + delkaDne(x.den), 0) / sn.length, na100: nesou ? vejce / nesou * 100 : null, kgDen: kg / n, kcDen: kc / n, gVejce: vse ? kg * 1000 / vse : null, kcVejce: vse ? kc / vse : null, nesouOd: u.dny[0].nesou, nesouDo: u.dny.at(-1).nesou };
   });
 }
 
