@@ -1,5 +1,5 @@
 // Obrazovky appky. Výpočty jsou v logic.js, ukládání ve store.js.
-import { dnes, plusDny, rozdilDnu, snaskaDne, zasobaDnes, vyhled, posud, denCasu, plusMesic, podilNakladu, vyhodnot, vyhodnotRok, tydneVolno, cenaZa, kPrepoctu, prepocti, zakaznikSlibu, najdiZakaznika, nabidni, ulozZakaznika, telefonCislo, novaChyba, posudOpak, jeCoZapsat, skutecnaSnaska, navrhPrumeru, overZalohu } from './logic.js';
+import { dnes, plusDny, rozdilDnu, snaskaDne, zasobaDnes, sberZapocten, vyhled, posud, denCasu, plusMesic, podilNakladu, vyhodnot, vyhodnotRok, tydneVolno, cenaZa, kPrepoctu, prepocti, zakaznikSlibu, najdiZakaznika, nabidni, ulozZakaznika, telefonCislo, novaChyba, posudOpak, jeCoZapsat, skutecnaSnaska, navrhPrumeru, overZalohu } from './logic.js';
 import { mistoZAdresy, poloha, rozvozy, presun, navrhSpojeni, navigace, cenaCesty, cestaNavic } from './rozvoz.js';
 import { navrhy, nactiSeznam } from './naseptavac.js';
 import { nactiNaftu } from './nafta.js';
@@ -91,8 +91,10 @@ function kresliPrehled() {
   $('dnyT').hidden = !stav.zasoba;
   if (!stav.zasoba) {
     $('hero').innerHTML = `<h1>Začneme zásobou</h1><p style="margin-top:8px">Kolik vajec máte teď doma?</p>
-      <form id="fPrvni"><input id="prvni" type="number" inputmode="numeric" min="0" step="1" required aria-label="Vejce doma"><button>Uložit</button></form>`;
+      <form id="fPrvni"><input id="prvni" type="number" inputmode="numeric" min="0" step="1" required aria-label="Vejce doma"><button>Uložit</button></form>
+      <p style="margin-top:12px;font-weight:600">Je v tom už dnešní sběr?</p><div class="seg" style="margin:6px 0 10px"><button type="button" data-sber="ano" aria-pressed="false">Ano, je</button><button type="button" data-sber="ne" aria-pressed="false">Ještě ne</button></div>`;
     $('fPrvni').onsubmit = (ev) => { ev.preventDefault(); ulozZasobu($('prvni').value); };
+    kresliSber();
     $('alerty').innerHTML = $('predat').innerHTML = $('dny').innerHTML = $('graf').innerHTML = '';
     return;
   }
@@ -100,7 +102,7 @@ function kresliPrehled() {
   const podil = doma ? Math.min(10, volnych / doma * 10) : 0, plnych = volnych ? Math.max(1, Math.round(podil)) : 0;
   $('hero').innerHTML = `<h1>Dnes můžeš slíbit</h1><p class="big">${cislo(volnych)}<small>ks</small></p>
     <div class="plato" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i class="${i < plnych ? 'pln' : 'pr'}"></i>`).join('')}</div>
-    <p>Doma má být ${cislo(doma)} ks, ${cislo(Math.max(0, doma - volnych))} je už slíbených.</p>
+    <p>Doma má být ${cislo(doma)} ks, ${cislo(Math.max(0, doma - volnych))} je už slíbených.${sberZapocten(stav, d) ? '' : ' Dnešní sběr se přičte zítra.'}</p>
     <button data-uprav-pocet style="background:#2b1d0e;color:#fff;border-color:#2b1d0e;width:100%;margin-top:14px">+ Přidat vejce navíc</button>`;
 
   const chybi = v.find((x) => x.chybi), stari = rozdilDnu(stav.zasoba.den, d);
@@ -417,7 +419,7 @@ async function ulozZak(ev) {
 const vyplni = (id, h) => { if (document.activeElement !== $(id)) $(id).value = h; };
 function kresliNastaveni() {
   const d = dnes();
-  $('zasT').textContent = stav.zasoba ? `Podle výpočtu má být doma ${cislo(Math.max(0, zasobaDnes(stav, d)))} ks. Naposledy spočítáno: ${denText(stav.zasoba.den)}` : 'Zatím nespočítáno.';
+  $('zasT').textContent = stav.zasoba ? `Podle výpočtu má být doma ${cislo(Math.max(0, zasobaDnes(stav, d)))} ks${sberZapocten(stav, d) ? '' : ' bez dnešního sběru'}. Naposledy spočítáno: ${denText(stav.zasoba.den)}` : 'Zatím nespočítáno.';
   $('zalT').textContent = pamet.get('zaloha') ? `Naposledy z tohoto telefonu: ${denText(pamet.get('zaloha'))}` : 'Z tohoto telefonu zatím žádná záloha.';
   const upr = Object.entries(stav.upravy).sort((a, b) => b[1].cas - a[1].cas).slice(0, 10);
   $('upravy').innerHTML = `<button data-uprav-pocet style="width:100%;margin-top:14px">Přidat nebo ubrat vejce</button>` + upr.map(([id, u]) => `<div class="li"><span><b>${u.kusu > 0 ? '+' : '−'}${cislo(Math.abs(u.kusu))} ks</b> <span class="mut" style="font-size:14px">${e(denText(u.den))}${u.kdo ? ' · ' + e(u.kdo) : ''}${u.poznamka ? ' · ' + e(u.poznamka) : ''}</span></span>${stav.zasoba && u.cas > stav.zasoba.cas ? `<button data-upsmaz="${e(id)}">Smazat</button>` : '<span class="mut" style="font-size:14px">před přepočtem</span>'}</div>`).join('');
@@ -671,7 +673,16 @@ const prepni = (id, pole, na) => zmen((st) => {
   if (!st.sliby[id]) throw stop('Tenhle slib mezitím někdo zrušil.');
   st.sliby = { ...st.sliby, [id]: { ...st.sliby[id], [pole]: na } }; return st;
 }, ...(na ? [`${stav.sliby[id].jmeno}: ${pole === 'predano' ? 'předáno' : 'zaplaceno'}.`, () => prepni(id, pole, pole === 'predano' ? 0 : false)] : []));
-const ulozZasobu = (v) => { const n = cele(v); return n >= 0 ? zmen((st) => ({ ...st, zasoba: { pocet: n, den: dnes(), cas: Date.now() } }), 'Zásoba je uložená.') : toast('Zadej celé číslo.'); };
+let sber = ''; // odpověď na „Je v tom už dnešní sběr?“
+const kresliSber = () => document.querySelectorAll('[data-sber]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.sber === sber));
+async function ulozZasobu(v) {
+  const n = cele(v), bezSberu = sber === 'ne';
+  if (!(n >= 0)) return toast('Zadej celé číslo.');
+  if (!sber) return toast('Vyber, jestli je v tom už dnešní sběr.');
+  const ok = await zmen((st) => ({ ...st, zasoba: { pocet: n, den: dnes(), cas: Date.now(), bezSberu } }), 'Zásoba je uložená.');
+  if (ok) { sber = ''; kresliSber(); }
+  return ok;
+}
 
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('button'); if (!b || !stav) return;
@@ -689,6 +700,7 @@ document.addEventListener('click', (ev) => {
   else if (D.cesta) zapisCestu(D.cesta);
   else if (D.bezcesty) zmenRozvoz(D.bezcesty, { bezNakladu: true }, 'Cesta se nezapíše.');
   else if (D.gps) ulozPolohu(D.gps);
+  else if (D.sber) { sber = D.sber; kresliSber(); }
   else if (D.vi) zmen((st) => (st.sliby[D.vi] ? { ...st, sliby: { ...st.sliby, [D.vi]: { ...st.sliby[D.vi], puvodne: '' } } } : st));
   else if (D.posunz) {
     const v = rozvozy(stav, dnes()).find((x) => x.den === D.denR)?.zastavky.map((x) => x.id) || [], i = v.indexOf(D.id), j = i + +D.posunz;

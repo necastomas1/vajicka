@@ -78,7 +78,7 @@ nav .hl{background:var(--yolk);font-size:16px;font-weight:800;border-radius:14px
   <section id="v-prehled">
     <div class="hero"><div class="w" id="hero"></div></div>
     <div class="w"><div id="alerty"></div><div id="predat"></div>
-      <div id="dnyT"><h2>Dalších 14 dní</h2><p class="mut">Kolik ještě můžeš slíbit. Klepni na den a slib rovnou zapíšeš.</p></div>
+      <div id="dnyT"><h2>Dalších 14 dní</h2><p class="mut">Kolik ještě můžeš slíbit. Počítají se jen vejce sebraná nejpozději den předem. Klepni na den a slib rovnou zapíšeš.</p></div>
       <div class="dny" id="dny"></div>
       <style>
 .gr{position:relative;height:150px;display:flex;align-items:flex-end;gap:2px;margin-top:26px;border-bottom:1.5px solid var(--line)}.gr i{flex:1;background:var(--yolk);border-radius:4px 4px 0 0;min-height:1px}
@@ -107,6 +107,7 @@ nav .hl{background:var(--yolk);font-size:16px;font-weight:800;border-radius:14px
   <section id="v-nastaveni" hidden><div class="w">
     <h2>Vejce doma</h2><p class="mut" id="zasT"></p>
     <form id="fZas" class="row" style="margin-top:8px"><input id="zas" type="number" inputmode="numeric" min="0" max="100000" step="1" required aria-label="Skutečný počet vajec doma"><button class="hl">Uložit počet</button></form>
+    <p style="margin-top:12px;font-weight:600">Je v tom už dnešní sběr?</p><div class="seg" style="margin:6px 0 10px"><button type="button" data-sber="ano" aria-pressed="false">Ano, je</button><button type="button" data-sber="ne" aria-pressed="false">Ještě ne</button></div>
     <p class="mut" style="margin-top:6px;font-size:14px">Spočítej všechna vejce, která jsou doma, i ta slíbená.</p>
     <div id="upravy"></div>
     <h2>Kolik slepice snášejí</h2><div id="snaska"></div>

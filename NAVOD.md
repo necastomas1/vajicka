@@ -39,7 +39,8 @@ Tyhle údaje nejsou tajné, smí být ve veřejném repozitáři. Data chrání 
 ## Jak to počítá
 
 - Volná vejce = vejce doma + očekávaná snáška − domácí spotřeba − všechny sliby.
-- Dnešní počet zahrnuje dnešní snášku, další se přičte až zítra.
+- Na den předání se počítají jen vejce sebraná nejpozději den předem. Co slepice snesou dnes, jde slíbit až na zítra.
+- Když vejce doma přepočítáš po sběru a vybereš „Ano, je“, jdou dnešní vejce slíbit hned.
 - Vejce slíbená na později nejdou slíbit na dřív, pokud by pak chyběla.
 - Nevyzvednutý slib dál drží vejce, dokud ho neodškrtneš nebo nezrušíš.
 - Výhled je odhad z průměru. Jednou týdně zadej skutečný počet, appka to po 7 dnech připomene.

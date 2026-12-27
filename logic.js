@@ -10,7 +10,7 @@ export const plusDny = (den, n) => new Date(ms(den) + n * 864e5).toISOString().s
 export const rozdilDnu = (a, b) => Math.round((ms(b) - ms(a)) / 864e5);
 
 export const vychoziStav = (den) => ({
-  zasoba: null, // {pocet, den, cas} = naposledy spočítaná vejce doma
+  zasoba: null, // {pocet, den, cas, bezSberu} = naposledy spočítaná vejce doma; bezSberu = ten den se ještě nesbíralo
   snaska: [{ od: den, kusu: 100 }],
   domuTydne: 0,
   cena: 0,
@@ -41,11 +41,11 @@ export function snaskaDne(stav, den) {
 
 const prirustek = (stav, den) => snaskaDne(stav, den) - (stav.domuTydne || 0) / 7;
 
-// Kolik vajec by mělo být doma teď.
+// Kolik vajec by mělo být doma ráno před sběrem. Co slepice snesou dnes, jde předat až zítra.
 export function zasobaDnes(stav, den) {
   const z = stav.zasoba || { pocet: 0, den, cas: 0 };
   let n = z.pocet;
-  for (let d = z.den; d < den;) { d = plusDny(d, 1); n += prirustek(stav, d); }
+  for (let d = plusDny(z.den, z.bezSberu ? 0 : 1); d < den; d = plusDny(d, 1)) n += prirustek(stav, d);
   for (const s of Object.values(stav.sliby)) if (s.predano && s.predano > z.cas) n -= s.kusu;
   for (const u of Object.values(stav.upravy)) if (u.cas > z.cas) n += u.kusu;
   return n;
@@ -60,7 +60,10 @@ export function budouci(stav, az) {
   return v;
 }
 
-// Volná vejce pro každý den od dneška. Vejce slíbená na později už se
+// Je dnešní sběr už v zásobě? Pak se zítra nesmí přičíst podruhé.
+export const sberZapocten = (stav, den) => stav.zasoba?.den === den && !stav.zasoba.bezSberu;
+
+// Volná vejce pro každý den od dneška. Počítají se jen vejce sebraná nejpozději den předem. Vejce slíbená na později už se
 // nepočítají jako volná ani dřív, proto minimum přes všechny další dny.
 export function vyhled(stav, den, bezSlibu = null) {
   const sliby = Object.entries(stav.sliby).filter(([id, s]) => !s.predano && id !== bezSlibu);
@@ -73,7 +76,7 @@ export function vyhled(stav, den, bezSlibu = null) {
   const dny = [];
   let zbyva = zasobaDnes(stav, den);
   for (let i = 0, d = den; i <= DNU_NEJVIC; i++, d = plusDny(d, 1)) {
-    if (i) zbyva += prirustek(stav, d);
+    if (i > 1 || (i && !sberZapocten(stav, den))) zbyva += prirustek(stav, plusDny(d, -1));
     zbyva -= naDen[d] || 0;
     dny.push({ den: d, zbyva, slibeno: naDen[d] || 0 });
   }
