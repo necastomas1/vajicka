@@ -1,6 +1,7 @@
 // Výpočet volných vajec. Čisté funkce bez obrazovky a databáze.
 // Den je vždy text 'RRRR-MM-DD'.
 import { krmivoZaMesic } from './chov.js';
+import { provozZaMesic, vynosnost, sazba, PRACE } from './provoz.js';
 
 export const dnes = () => {
   const d = new Date();
@@ -35,6 +36,8 @@ export const vychoziStav = (den) => ({
   sklad: {}, // pohyby krmiva: {krmivo, druh: nakup|stav, kg, castka, den, cas, poznamka, kdo}; stav = skutečně zbývá
   slepice: {}, // skupiny podle věku: {nazev, pocet, den, vek, vekJ: t|m|r, nese, cena}
   ubytky: {}, // {skupina, pocet, duvod, den, kdo}
+  prubezne: {}, // {druh: elektrina|prace, nazev, od, do, mesOd, mesDo, w, h, kwh (za měsíc), minut, jak: d|t|m, kdo}
+  sazby: [], // {od, kwh, hodina, obchod}
   naklady: {}, // {druh, castka, den, mesicu, poznamka, kdo}
   mesice: {}, // součty archivovaných slibů: {'RRRR-MM': {trzby, kusu, navic}}
 });
@@ -166,10 +169,11 @@ export function overZalohu(o) {
   const s = o?.stav, mapa = (x) => !!x && typeof x === 'object' && !Array.isArray(x), d = /^\d{4}-\d\d-\d\d$/, c = Number.isFinite;
   if (o?.typ !== 'vajicka-zaloha' || !mapa(s) || !Array.isArray(s.snaska) || !s.snaska.length) return null;
   const v = { ...vychoziStav(dnes()), ...s };
-  const ok = ['sliby', 'opakovani', 'upravy', 'denne', 'odpisy', 'krmiva', 'sklad', 'slepice', 'ubytky', 'zakaznici', 'naklady', 'mesice', 'ucty', 'rozvozy'].every((k) => mapa(v[k]) && Object.values(v[k]).every((x) => k === 'ucty' ? typeof x === 'string' : mapa(x)))
+  const ok = ['sliby', 'opakovani', 'upravy', 'denne', 'odpisy', 'krmiva', 'sklad', 'slepice', 'ubytky', 'prubezne', 'zakaznici', 'naklady', 'mesice', 'ucty', 'rozvozy'].every((k) => mapa(v[k]) && Object.values(v[k]).every((x) => k === 'ucty' ? typeof x === 'string' : mapa(x)))
     && Array.isArray(v.lide) && v.lide.every((x) => typeof x === 'string') && v.snaska.every((x) => d.test(x?.od) && c(x.kusu))
     && (v.zasoba === null || (d.test(v.zasoba?.den) && c(v.zasoba.pocet) && c(v.zasoba.cas)))
     && Object.values(v.sliby).every((x) => d.test(x.den) && c(x.kusu)) && Object.values(v.upravy).every((x) => d.test(x.den) && c(x.kusu) && c(x.cas))
+    && Array.isArray(v.sazby) && v.sazby.every((x) => d.test(x?.od)) && Object.values(v.prubezne).every((x) => d.test(x.od))
     && Object.values(v.odpisy).every((x) => c(x.kusu) && c(x.cas)) && Object.values(v.sklad).every((x) => d.test(x.den) && c(x.kg)) && Object.values(v.slepice).every((x) => d.test(x.den) && c(x.pocet)) && Object.values(v.ubytky).every((x) => d.test(x.den) && c(x.pocet))
     && Object.values(v.naklady).every((x) => d.test(x.den) && c(x.castka)) && Object.values(v.opakovani).every((x) => d.test(x.dalsi) && c(x.kusu) && x.dnu >= 1);
   return ok ? v : null;
@@ -202,7 +206,9 @@ export function podilNakladu(n, mesic) {
 // Vyhodnocení měsíce. Tržba se počítá dnem předání, i když ještě není zaplaceno.
 export function vyhodnot(stav, mesic, ted = dnes()) {
   const a = stav.mesice?.[mesic] || { trzby: 0, kusu: 0 };
-  const r = { mesic, trzby: a.trzby, kusu: a.kusu, nezaplaceno: 0, ceka: 0, naklady: 0, druhy: {}, sneseno: 0, zatim: 0, doma: 0, rozdano: 0, rozbite: 0, krmivo: krmivoZaMesic(stav, mesic, ted) };
+  const r = { mesic, trzby: a.trzby, kusu: a.kusu, nezaplaceno: 0, ceka: 0, naklady: 0, jednorazove: 0, druhy: {}, sneseno: 0, zatim: 0, doma: 0, rozdano: 0, rozbite: 0, krmivo: krmivoZaMesic(stav, mesic, ted) };
+  const p = provozZaMesic(stav, mesic, ted), konec = `${mesic}-31`, kDatu = ted < konec ? ted : konec, dnu = new Date(Date.UTC(+mesic.slice(0, 4), +mesic.slice(5), 0)).getUTCDate();
+  Object.assign(r, { kwh: p.kwh, hodin: p.hodin, prace: p.prace, pece: p.prace });
   for (const s of Object.values(stav.sliby)) {
     if (!s.predano && s.den.slice(0, 7) === mesic) r.ceka += +s.cena || 0;
     if (!s.predano || denCasu(s.predano).slice(0, 7) !== mesic) continue;
@@ -211,30 +217,37 @@ export function vyhodnot(stav, mesic, ted = dnes()) {
   }
   for (const x of budouci(stav, mesic + '-31')) if (x.den.slice(0, 7) === mesic) r.ceka += +x.r.cena || 0;
   for (const n of Object.values(stav.naklady || {})) {
-    const c = podilNakladu(n, mesic);
-    if (c) { r.naklady += c; r.druhy[n.druh] = (r.druhy[n.druh] || 0) + c; }
+    // Rozložený náklad přibývá po dnech, ať běžící měsíc nenese víc, než mu patří.
+    const c = podilNakladu(n, mesic) * (n.mesicu > 1 && ted.slice(0, 7) === mesic ? +ted.slice(8) / dnu : 1);
+    if (!c) continue;
+    if (n.druh === PRACE) { r.prace += c; const h = sazba(stav, 'hodina', n.den); if (stav.hodina || h) r.hodin += c / (stav.hodina || h); continue; } // vlastní čas není výdaj
+    r.naklady += c; if (!(n.mesicu > 1)) r.jednorazove += c;
+    r.druhy[n.druh] = (r.druhy[n.druh] || 0) + c;
   }
   if (r.krmivo.kc) { r.naklady += r.krmivo.kc; r.druhy.Krmivo = (r.druhy.Krmivo || 0) + r.krmivo.kc; }
+  if (p.elektrina) { r.naklady += p.elektrina; r.druhy['Elektřina'] = (r.druhy['Elektřina'] || 0) + p.elektrina; }
   for (const o of Object.values(stav.odpisy || {})) if (o.den.slice(0, 7) === mesic) r[o.duvod] += o.kusu;
   // sneseno = odhad na celý měsíc, zatim = jen do dneška
   let navic = a.navic || 0;
   for (const u of Object.values(stav.upravy)) if (u.den.slice(0, 7) === mesic && !zapsano(stav, u.den)) navic += u.kusu;
   r.sneseno = r.zatim = navic;
   for (let d = mesic + '-01'; d.slice(0, 7) === mesic; d = plusDny(d, 1)) { const n = sneseno(stav, d); r.sneseno += n; if (d <= ted) r.zatim += n; }
-  r.zisk = r.trzby - r.naklady;
-  return r;
+  return vynosnost(stav, r, kDatu);
 }
 
+const SOUCTY = ['jednorazove', 'kwh', 'hodin', 'prace', 'pece', 'domaKc', 'rozdanoKc', 'domaObchod', 'uspora', 'nakladyProdej', 'zisk', 'prinos', 'poPraci'];
 // Rok = součet měsíců, ve kterých se něco dělo, nejvýš do aktuálního měsíce.
 export function vyhodnotRok(stav, rok, ted, den = dnes()) {
   const mesice = Array.from({ length: 12 }, (_, i) => `${rok}-${String(i + 1).padStart(2, '0')}`)
-    .filter((m) => m <= ted).map((m) => vyhodnot(stav, m, den)).filter((r) => r.trzby || r.naklady || r.kusu || r.ceka || r.doma || r.rozdano || r.rozbite);
-  const r = { mesic: rok, trzby: 0, kusu: 0, nezaplaceno: 0, ceka: 0, naklady: 0, sneseno: 0, zatim: 0, doma: 0, rozdano: 0, rozbite: 0, zisk: 0, druhy: {}, krmivo: { kg: 0, kc: 0, vejce: 0, odhadDnu: 0 }, mesice };
+    .filter((m) => m <= ted).map((m) => vyhodnot(stav, m, den)).filter((r) => r.trzby || r.naklady || r.kusu || r.ceka || r.doma || r.rozdano || r.rozbite || r.prace);
+  const r = { mesic: rok, trzby: 0, kusu: 0, nezaplaceno: 0, ceka: 0, naklady: 0, sneseno: 0, zatim: 0, doma: 0, rozdano: 0, rozbite: 0, druhy: {}, ...Object.fromEntries(SOUCTY.map((k) => [k, 0])), naVejceKc: 0, krmivo: { kg: 0, kc: 0, vejce: 0, odhadDnu: 0 }, mesice };
   for (const m of mesice) {
-    for (const k of ['trzby', 'kusu', 'nezaplaceno', 'ceka', 'naklady', 'sneseno', 'zatim', 'doma', 'rozdano', 'rozbite', 'zisk']) r[k] += m[k];
+    r.naVejceKc += m.naVejce * m.zatim;
+    for (const k of ['trzby', 'kusu', 'nezaplaceno', 'ceka', 'naklady', 'sneseno', 'zatim', 'doma', 'rozdano', 'rozbite', ...SOUCTY]) r[k] += m[k];
     for (const k of ['kg', 'kc', 'vejce', 'odhadDnu']) r.krmivo[k] += m.krmivo[k];
     for (const [d, c] of Object.entries(m.druhy)) r.druhy[d] = (r.druhy[d] || 0) + c;
   }
+  r.naVejce = r.zatim ? r.naVejceKc / r.zatim : 0;
   return r;
 }
 

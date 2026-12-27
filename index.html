@@ -100,8 +100,8 @@ nav .hl{background:var(--yolk);font-size:16px;font-weight:800;border-radius:14px
 .li b{font-variant-numeric:tabular-nums;white-space:nowrap}.li.p{min-height:44px}
 .rok{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}.rok td,.rok th{text-align:right;padding:9px 0 9px 6px;border-bottom:1px solid var(--line)}.rok th:first-child,.rok td:first-child{text-align:left;padding-left:0}.rok th{font-size:13px;font-weight:600;color:var(--mut)}
 </style>
-    <div class="w"><div class="seg" style="margin:12px 0"><button data-nakl="penize">Peníze</button><button data-nakl="krmivo">Krmivo</button><button data-nakl="slepice">Slepice</button></div></div>
-    <div id="n-krmivo" class="w" hidden></div><div id="n-slepice" class="w" hidden></div>
+    <div class="w"><div class="seg" style="margin:12px 0"><button data-nakl="penize">Peníze</button><button data-nakl="krmivo">Krmivo</button><button data-nakl="slepice">Slepice</button><button data-nakl="provoz">Provoz</button></div></div>
+    <div id="n-krmivo" class="w" hidden></div><div id="n-slepice" class="w" hidden></div><div id="n-provoz" class="w" hidden></div>
     <div id="n-penize"><div class="hero"><div class="w" id="vysl"></div></div>
     <div class="w"><div class="seg"><button data-obd="mesic">Měsíc</button><button data-obd="rok">Rok</button></div>
       <button class="hl" id="plusN" style="width:100%;min-height:52px;font-weight:800">+ Přidat náklad</button>
@@ -254,7 +254,7 @@ dialog h2{margin:0}.top{display:flex;justify-content:space-between;align-items:c
   <div class="row" style="align-items:end"><div style="flex:1"><label for="gKs">Počet</label><input id="gKs" type="number" inputmode="numeric" min="1" max="100000" step="1"></div><div style="flex:1.3"><label for="gDen">Od kdy je máte</label><input id="gDen" type="date"></div></div>
   <label for="gVek">Jak byly ten den staré</label><div class="row"><input id="gVek" type="number" inputmode="decimal" min="0" max="500" step="0.5" placeholder="Nevím"><select id="gVekJ" aria-label="Jednotka věku"><option value="t">týdnů</option><option value="m">měsíců</option><option value="r">let</option></select></div>
   <label for="gNese">Nesou od</label><input id="gNese" type="date"><p class="mut" style="margin-top:6px;font-size:14px">Předvyplní se podle věku, zhruba 5 měsíců od vylíhnutí. Uprav podle skutečnosti.</p>
-  <label for="gCena">Kupní cena celkem (Kč)</label><input id="gCena" type="number" inputmode="decimal" min="0" max="10000000" step="0.01" placeholder="Nepovinné, zapíše se do nákladů">
+  <label for="gCena">Kupní cena celkem (Kč)</label><input id="gCena" type="number" inputmode="decimal" min="0" max="10000000" step="0.01" placeholder="Nepovinné, zapíše se do nákladů"><label for="gRok">Na jak dlouho cenu rozložit</label><select id="gRok"></select><p class="mut" style="margin-top:6px;font-size:14px">Podle toho, jak dlouho s nimi počítáte.</p>
   <p id="gE" class="red" role="alert" style="margin-top:10px"></p>
   <button class="hl" id="gUloz" style="width:100%;margin-top:12px;min-height:52px;font-weight:800">Uložit slepice</button>
   <button type="button" id="gSmaz" class="red" style="width:100%;margin-top:10px">Smazat skupinu</button>
@@ -266,6 +266,31 @@ dialog h2{margin:0}.top{display:flex;justify-content:space-between;align-items:c
   <label for="bDuv">Důvod</label><select id="bDuv"><option value="uhynula">Uhynula</option><option value="vyrazena">Vyřazená</option><option value="prodana">Prodaná</option></select>
   <p id="bE" class="red" role="alert" style="margin-top:10px"></p>
   <button class="hl" id="bUloz" style="width:100%;margin-top:12px;min-height:52px;font-weight:800">Zapsat úbytek</button>
+</form></dialog>
+<dialog id="dlgSaz" aria-labelledby="dlgSazT"><form id="fSaz" novalidate>
+  <div class="top"><h2 id="dlgSazT">S čím se počítá</h2><button type="button" data-zavri="dlgSaz">Zavřít</button></div>
+  <label for="sKwh">Elektřina (Kč za kWh)</label><input id="sKwh" type="number" inputmode="decimal" min="0" max="100" step="0.01">
+  <p class="mut" style="margin-top:6px;font-size:14px">Celková cena z vyúčtování i s distribucí, ne jen samotná energie.</p>
+  <label for="sHod">Hodina vaší práce (Kč)</label><input id="sHod" type="number" inputmode="decimal" min="0" max="5000" step="1">
+  <label for="sObch">Vejce v obchodě (Kč za kus)</label><input id="sObch" type="number" inputmode="decimal" min="0" max="100" step="0.01">
+  <p class="mut" style="margin-top:6px;font-size:14px">Za kolik byste kupovali srovnatelná vejce. Podle toho se počítá, kolik ušetříte na těch snědených doma.</p>
+  <div id="sOdB"><label for="sOd">Změna platí od</label><input id="sOd" type="date"><p class="mut" style="margin-top:6px;font-size:14px">Dřívější měsíce zůstanou spočítané po staru.</p></div>
+  <p id="sE" class="red" role="alert" style="margin-top:10px"></p>
+  <button class="hl" id="sUloz" style="width:100%;margin-top:12px;min-height:52px;font-weight:800">Uložit</button>
+</form></dialog>
+<dialog id="dlgPro" aria-labelledby="dlgProT"><form id="fPro" novalidate>
+  <div class="top"><h2 id="dlgProT"></h2><button type="button" data-zavri="dlgPro">Zavřít</button></div>
+  <label for="vNaz">Název</label><input id="vNaz" maxlength="40" autocomplete="off">
+  <div id="vEl"><div class="row" style="align-items:end"><div style="flex:1"><label for="vW">Příkon (W)</label><input id="vW" type="number" inputmode="decimal" min="0" max="20000" step="0.1"></div><div style="flex:1"><label for="vH">Hodin denně</label><input id="vH" type="number" inputmode="decimal" min="0" max="24" step="0.1"></div></div>
+  <label for="vKwh">Nebo změřená spotřeba (kWh za měsíc)</label><input id="vKwh" type="number" inputmode="decimal" min="0" max="100000" step="0.1" placeholder="Když ji znáš, má přednost"></div>
+  <div id="vPr"><label for="vMin">Kolik minut to zabere</label><div class="row"><input id="vMin" type="number" inputmode="decimal" min="0" max="10000" step="1"><select id="vJak" aria-label="Jak často"><option value="d">denně</option><option value="t">týdně</option><option value="m">měsíčně</option></select></div></div>
+  <p id="vT" class="mut" style="margin-top:8px"></p>
+  <div class="row" style="align-items:end"><div style="flex:1"><label for="vMod">Jen od měsíce</label><select id="vMod"><option value="">celý rok</option><option value="1">leden</option><option value="2">únor</option><option value="3">březen</option><option value="4">duben</option><option value="5">květen</option><option value="6">červen</option><option value="7">červenec</option><option value="8">srpen</option><option value="9">září</option><option value="10">říjen</option><option value="11">listopad</option><option value="12">prosinec</option></select></div><div style="flex:1"><label for="vMdo">do měsíce</label><select id="vMdo"><option value="">celý rok</option><option value="1">leden</option><option value="2">únor</option><option value="3">březen</option><option value="4">duben</option><option value="5">květen</option><option value="6">červen</option><option value="7">červenec</option><option value="8">srpen</option><option value="9">září</option><option value="10">říjen</option><option value="11">listopad</option><option value="12">prosinec</option></select></div></div>
+  <div class="row" style="align-items:end"><div style="flex:1"><label for="vOd">Počítat od</label><input id="vOd" type="date"></div><div style="flex:1"><label for="vDo">Skončilo</label><input id="vDo" type="date"></div></div>
+  <p class="mut" style="margin-top:6px;font-size:14px">Když se něco změní, vyplň konec a přidej nový záznam. Minulé měsíce tak zůstanou správně.</p>
+  <p id="vE" class="red" role="alert" style="margin-top:10px"></p>
+  <button class="hl" id="vUloz" style="width:100%;margin-top:12px;min-height:52px;font-weight:800">Uložit</button>
+  <button type="button" id="vSmaz" class="red" style="width:100%;margin-top:10px">Smazat i z minulých měsíců</button>
 </form></dialog>
 <dialog id="dlgO" aria-labelledby="dlgOT"><form id="fOpak" novalidate>
   <div class="top"><h2 id="dlgOT"></h2><button type="button" id="zavritO">Zavřít</button></div>
@@ -288,7 +313,7 @@ dialog h2{margin:0}.top{display:flex;justify-content:space-between;align-items:c
   <label for="nDruh">Za co</label><select id="nDruh"></select>
   <div class="row"><div style="flex:1"><label for="nCastka">Částka (Kč)</label><input id="nCastka" type="number" inputmode="decimal" min="0" step="0.01"></div>
   <div style="flex:1"><label for="nDen">Kdy</label><input id="nDen" type="date"></div></div>
-  <label for="nMes">Na jak dlouho to vystačí</label><select id="nMes"></select>
+  <label for="nMes">Na jak dlouho to vystačí nebo bude sloužit</label><select id="nMes"></select>
   <p class="mut" id="nRoz" style="margin-top:6px;font-size:14px"></p>
   <label for="nPozn">Poznámka</label><input id="nPozn" maxlength="200" placeholder="Třeba 200 kg pšenice" autocomplete="off">
   <p id="nKrm" class="mut" style="margin-top:8px;font-size:14px" hidden>Krmivo a nové slepice zapisuj v horních záložkách Krmivo a Slepice. Do nákladů se započítají samy.</p>

@@ -61,10 +61,14 @@ Tyhle údaje nejsou tajné, smí být ve veřejném repozitáři. Data chrání 
 
 ## Náklady a vyhodnocení
 
-- Zisk = tržby − náklady. Tržba se počítá v měsíci, kdy vejce předáte, i když ještě nejsou zaplacená.
+- Zisk z prodeje = tržby − náklady na prodaná vejce. Tržba se počítá v měsíci, kdy vejce předáte, i když ještě nejsou zaplacená.
 - Nákup, který vystačí déle, rozložte na víc měsíců. Každý měsíc pak nese stejný díl.
-- Náklad na vejce = náklady měsíce ÷ očekávaná snáška za celý měsíc. Je to odhad podle průměru.
-- U běžícího měsíce jsou náklady celé, ale tržby teprve přibývají.
+- Náklad na vejce = náklady ÷ snesená vejce bez rozbitých. Rozvoz a obaly nesou jen prodaná vejce.
+- Vejce snědená doma a rozdaná se z nákladů na prodej odečtou za to, kolik vás stála. Na prodeji tak nevydělají ani neprodělají.
+- Úspora doma = kolik by stejná vejce stála v obchodě − kolik stála vás.
+- Vaše práce (péče i řízení) není výdaj, ukazuje se zvlášť pod ziskem.
+- **Náklady → Provoz:** cena elektřiny, hodiny práce a vejce v obchodě, spotřebiče, pravidelná práce a kurník. Velký nákup se rozloží na roky, po které bude sloužit.
+- V běžícím měsíci přibývají rozložené náklady po dnech, jednorázové se počítají celé hned.
 
 ## Opakované sliby, zprávy a záloha
 
