@@ -1,5 +1,6 @@
 // Výpočet volných vajec. Čisté funkce bez obrazovky a databáze.
 // Den je vždy text 'RRRR-MM-DD'.
+import { krmivoZaMesic } from './chov.js';
 
 export const dnes = () => {
   const d = new Date();
@@ -10,9 +11,10 @@ export const plusDny = (den, n) => new Date(ms(den) + n * 864e5).toISOString().s
 export const rozdilDnu = (a, b) => Math.round((ms(b) - ms(a)) / 864e5);
 
 export const vychoziStav = (den) => ({
+  verze: 2, // podle toho se pozná, že data z verze 1 už jsou odložená stranou
   zasoba: null, // {pocet, den, cas, bezSberu} = naposledy spočítaná vejce doma; bezSberu = ten den se ještě nesbíralo
   snaska: [{ od: den, kusu: 100 }],
-  domuTydne: 0,
+  domuTydne: 0, // starší pevná spotřeba domácnosti, dnes se vejce odepisují přes odpisy
   cena: 0,
   lide: [],
   ucty: {}, // jméno -> číslo účtu pro QR platbu
@@ -27,6 +29,12 @@ export const vychoziStav = (den) => ({
   rychlost: 50, // průměrná km/h
   minut: 5, // na jednu zastávku
   zakaznici: {}, // {jmeno, telefon, adresa, poloha, dovoz, poznamka, kdo}
+  denne: {}, // den -> {vejce (null = nezapsáno), krmeni: {krmivo: {davka, kg}} nebo null, kdo, cas}
+  odpisy: {}, // vejce, která se neprodala: {kusu, duvod: doma|rozdano|rozbite, komu, den, cas, kdo}
+  krmiva: {}, // {nazev, odmerka, kgOdmerka, konec}
+  sklad: {}, // pohyby krmiva: {krmivo, druh: nakup|stav, kg, castka, den, cas, poznamka, kdo}; stav = skutečně zbývá
+  slepice: {}, // skupiny podle věku: {nazev, pocet, den, vek, vekJ: t|m|r, nese, cena}
+  ubytky: {}, // {skupina, pocet, duvod, den, kdo}
   naklady: {}, // {druh, castka, den, mesicu, poznamka, kdo}
   mesice: {}, // součty archivovaných slibů: {'RRRR-MM': {trzby, kusu, navic}}
 });
@@ -40,14 +48,21 @@ export function snaskaDne(stav, den) {
 }
 
 const prirustek = (stav, den) => snaskaDne(stav, den) - (stav.domuTydne || 0) / 7;
+// Zapsal někdo, kolik se ten den posbíralo?
+export const zapsano = (stav, den) => Number.isFinite(stav.denne?.[den]?.vejce);
+export const sneseno = (stav, den) => (zapsano(stav, den) ? stav.denne[den].vejce : snaskaDne(stav, den));
+const odKdySbirat = (z) => plusDny(z.den, z.bezSberu ? 0 : 1); // první sběr, který ve spočítané zásobě ještě není
 
-// Kolik vajec by mělo být doma ráno před sběrem. Co slepice snesou dnes, jde předat až zítra.
+// Kolik vajec by mělo být doma teď. Dnešní vejce se přičtou, až je někdo zapíše.
 export function zasobaDnes(stav, den) {
   const z = stav.zasoba || { pocet: 0, den, cas: 0 };
+  const od = odKdySbirat(z);
   let n = z.pocet;
-  for (let d = plusDny(z.den, z.bezSberu ? 0 : 1); d < den; d = plusDny(d, 1)) n += prirustek(stav, d);
+  for (let d = od; d < den || (d === den && zapsano(stav, d)); d = plusDny(d, 1)) n += sneseno(stav, d) - (stav.domuTydne || 0) / 7;
   for (const s of Object.values(stav.sliby)) if (s.predano && s.predano > z.cas) n -= s.kusu;
-  for (const u of Object.values(stav.upravy)) if (u.cas > z.cas) n += u.kusu;
+  // Starší úpravy proti průměru neplatí pro dny, kde už je zapsaný skutečný počet.
+  for (const u of Object.values(stav.upravy)) if (u.cas > z.cas && !(u.den >= od && zapsano(stav, u.den))) n += u.kusu;
+  for (const o of Object.values(stav.odpisy || {})) if (o.cas > z.cas) n -= o.kusu;
   return n;
 }
 
@@ -61,7 +76,7 @@ export function budouci(stav, az) {
 }
 
 // Je dnešní sběr už v zásobě? Pak se zítra nesmí přičíst podruhé.
-export const sberZapocten = (stav, den) => stav.zasoba?.den === den && !stav.zasoba.bezSberu;
+export const sberZapocten = (stav, den) => zapsano(stav, den) || (stav.zasoba?.den === den && !stav.zasoba.bezSberu);
 
 // Volná vejce pro každý den od dneška. Počítají se jen vejce sebraná nejpozději den předem. Vejce slíbená na později už se
 // nepočítají jako volná ani dřív, proto minimum přes všechny další dny.
@@ -127,18 +142,20 @@ export function zapisOpakovane(stav, ted) {
   return { ...stav, sliby, opakovani };
 }
 
-// Skutečná snáška po dnech: nastavený průměr plus zapsané vejce navíc a méně.
+// Skutečná snáška po dnech: zapsaný počet, jinak odhad z průměru a starších úprav.
 export function skutecnaSnaska(stav, den, dnu = 30) {
   const prvni = stav.snaska.map((z) => z.od).sort()[0] || den, od = plusDny(den, 1 - dnu);
   const v = [];
   for (let d = prvni > od ? prvni : od; d <= den; d = plusDny(d, 1)) {
-    v.push({ den: d, kusu: Object.values(stav.upravy).reduce((n, u) => (u.den === d ? n + u.kusu : n), snaskaDne(stav, d)) });
+    const zapis = zapsano(stav, d);
+    v.push({ den: d, odhad: !zapis, kusu: zapis ? stav.denne[d].vejce : Object.values(stav.upravy).reduce((n, u) => (u.den === d ? n + u.kusu : n), snaskaDne(stav, d)) });
   }
   return v;
 }
 // Navrhne nový průměr, když se posledních 14 dnů liší aspoň o 5 %.
 export function navrhPrumeru(stav, den) {
-  const v = skutecnaSnaska(stav, den, 14), ted = snaskaDne(stav, plusDny(den, 1));
+  const vse = skutecnaSnaska(stav, den, 14), zapsane = vse.filter((x) => !x.odhad), ted = snaskaDne(stav, plusDny(den, 1));
+  const v = zapsane.length >= 7 ? zapsane : vse;
   if (v.length < 7) return null;
   const prumer = Math.round(v.reduce((n, x) => n + x.kusu, 0) / v.length);
   return prumer >= 0 && Math.abs(prumer - ted) >= Math.max(1, ted * 0.05) ? prumer : null;
@@ -149,10 +166,11 @@ export function overZalohu(o) {
   const s = o?.stav, mapa = (x) => !!x && typeof x === 'object' && !Array.isArray(x), d = /^\d{4}-\d\d-\d\d$/, c = Number.isFinite;
   if (o?.typ !== 'vajicka-zaloha' || !mapa(s) || !Array.isArray(s.snaska) || !s.snaska.length) return null;
   const v = { ...vychoziStav(dnes()), ...s };
-  const ok = ['sliby', 'opakovani', 'upravy', 'zakaznici', 'naklady', 'mesice', 'ucty', 'rozvozy'].every((k) => mapa(v[k]) && Object.values(v[k]).every((x) => k === 'ucty' ? typeof x === 'string' : mapa(x)))
+  const ok = ['sliby', 'opakovani', 'upravy', 'denne', 'odpisy', 'krmiva', 'sklad', 'slepice', 'ubytky', 'zakaznici', 'naklady', 'mesice', 'ucty', 'rozvozy'].every((k) => mapa(v[k]) && Object.values(v[k]).every((x) => k === 'ucty' ? typeof x === 'string' : mapa(x)))
     && Array.isArray(v.lide) && v.lide.every((x) => typeof x === 'string') && v.snaska.every((x) => d.test(x?.od) && c(x.kusu))
     && (v.zasoba === null || (d.test(v.zasoba?.den) && c(v.zasoba.pocet) && c(v.zasoba.cas)))
     && Object.values(v.sliby).every((x) => d.test(x.den) && c(x.kusu)) && Object.values(v.upravy).every((x) => d.test(x.den) && c(x.kusu) && c(x.cas))
+    && Object.values(v.odpisy).every((x) => c(x.kusu) && c(x.cas)) && Object.values(v.sklad).every((x) => d.test(x.den) && c(x.kg)) && Object.values(v.slepice).every((x) => d.test(x.den) && c(x.pocet)) && Object.values(v.ubytky).every((x) => d.test(x.den) && c(x.pocet))
     && Object.values(v.naklady).every((x) => d.test(x.den) && c(x.castka)) && Object.values(v.opakovani).every((x) => d.test(x.dalsi) && c(x.kusu) && x.dnu >= 1);
   return ok ? v : null;
 }
@@ -182,9 +200,9 @@ export function podilNakladu(n, mesic) {
 }
 
 // Vyhodnocení měsíce. Tržba se počítá dnem předání, i když ještě není zaplaceno.
-export function vyhodnot(stav, mesic) {
+export function vyhodnot(stav, mesic, ted = dnes()) {
   const a = stav.mesice?.[mesic] || { trzby: 0, kusu: 0 };
-  const r = { mesic, trzby: a.trzby, kusu: a.kusu, nezaplaceno: 0, ceka: 0, naklady: 0, druhy: {}, sneseno: 0 };
+  const r = { mesic, trzby: a.trzby, kusu: a.kusu, nezaplaceno: 0, ceka: 0, naklady: 0, druhy: {}, sneseno: 0, zatim: 0, doma: 0, rozdano: 0, rozbite: 0, krmivo: krmivoZaMesic(stav, mesic, ted) };
   for (const s of Object.values(stav.sliby)) {
     if (!s.predano && s.den.slice(0, 7) === mesic) r.ceka += +s.cena || 0;
     if (!s.predano || denCasu(s.predano).slice(0, 7) !== mesic) continue;
@@ -196,20 +214,25 @@ export function vyhodnot(stav, mesic) {
     const c = podilNakladu(n, mesic);
     if (c) { r.naklady += c; r.druhy[n.druh] = (r.druhy[n.druh] || 0) + c; }
   }
-  for (let d = mesic + '-01'; d.slice(0, 7) === mesic; d = plusDny(d, 1)) r.sneseno += snaskaDne(stav, d);
-  r.sneseno += a.navic || 0;
-  for (const u of Object.values(stav.upravy)) if (u.den.slice(0, 7) === mesic) r.sneseno += u.kusu;
+  if (r.krmivo.kc) { r.naklady += r.krmivo.kc; r.druhy.Krmivo = (r.druhy.Krmivo || 0) + r.krmivo.kc; }
+  for (const o of Object.values(stav.odpisy || {})) if (o.den.slice(0, 7) === mesic) r[o.duvod] += o.kusu;
+  // sneseno = odhad na celý měsíc, zatim = jen do dneška
+  let navic = a.navic || 0;
+  for (const u of Object.values(stav.upravy)) if (u.den.slice(0, 7) === mesic && !zapsano(stav, u.den)) navic += u.kusu;
+  r.sneseno = r.zatim = navic;
+  for (let d = mesic + '-01'; d.slice(0, 7) === mesic; d = plusDny(d, 1)) { const n = sneseno(stav, d); r.sneseno += n; if (d <= ted) r.zatim += n; }
   r.zisk = r.trzby - r.naklady;
   return r;
 }
 
 // Rok = součet měsíců, ve kterých se něco dělo, nejvýš do aktuálního měsíce.
-export function vyhodnotRok(stav, rok, ted) {
+export function vyhodnotRok(stav, rok, ted, den = dnes()) {
   const mesice = Array.from({ length: 12 }, (_, i) => `${rok}-${String(i + 1).padStart(2, '0')}`)
-    .filter((m) => m <= ted).map((m) => vyhodnot(stav, m)).filter((r) => r.trzby || r.naklady || r.kusu || r.ceka);
-  const r = { mesic: rok, trzby: 0, kusu: 0, nezaplaceno: 0, ceka: 0, naklady: 0, sneseno: 0, zisk: 0, druhy: {}, mesice };
+    .filter((m) => m <= ted).map((m) => vyhodnot(stav, m, den)).filter((r) => r.trzby || r.naklady || r.kusu || r.ceka || r.doma || r.rozdano || r.rozbite);
+  const r = { mesic: rok, trzby: 0, kusu: 0, nezaplaceno: 0, ceka: 0, naklady: 0, sneseno: 0, zatim: 0, doma: 0, rozdano: 0, rozbite: 0, zisk: 0, druhy: {}, krmivo: { kg: 0, kc: 0, vejce: 0, odhadDnu: 0 }, mesice };
   for (const m of mesice) {
-    for (const k of ['trzby', 'kusu', 'nezaplaceno', 'ceka', 'naklady', 'sneseno', 'zisk']) r[k] += m[k];
+    for (const k of ['trzby', 'kusu', 'nezaplaceno', 'ceka', 'naklady', 'sneseno', 'zatim', 'doma', 'rozdano', 'rozbite', 'zisk']) r[k] += m[k];
+    for (const k of ['kg', 'kc', 'vejce', 'odhadDnu']) r.krmivo[k] += m.krmivo[k];
     for (const [d, c] of Object.entries(m.druhy)) r.druhy[d] = (r.druhy[d] || 0) + c;
   }
   return r;

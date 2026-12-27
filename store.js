@@ -18,12 +18,19 @@ async function otevriFirebase(data, prihlaseni, chyba) {
     f.connectFirestoreEmulator(db, '127.0.0.1', 8080);
   }
   const ref = f.doc(db, 'rodina', 'vajicka');
-  let konec = null;
+  let konec = null, stara = null; // stara = data z verze 1, před prvním zápisem se odloží do zálohy
+  async function odlozStara() {
+    const z = stara; stara = null; if (!z) return;
+    const kam = f.doc(db, 'zalohy', 'pred-verzi-2');
+    try { await f.runTransaction(db, async (t) => { if (!(await t.get(kam)).exists()) t.set(kam, { vytvoreno: new Date().toISOString(), stav: z }); }); }
+    catch (x) { console.warn('Stará data se nepodařilo odložit', x); } // nová verze starý obsah nemaže, zápis může pokračovat
+  }
   f.onAuthStateChanged(auth, (u) => {
     if (konec) { konec(); konec = null; }
     prihlaseni(!!u);
     if (u) konec = f.onSnapshot(ref, (s) => {
       if (!s.exists() && s.metadata.fromCache) return; // ještě nevíme, jestli je databáze prázdná
+      stara = s.exists() && !s.data().verze ? s.data() : null;
       data(spoj(s.data()));
     }, chyba);
   });
@@ -32,12 +39,12 @@ async function otevriFirebase(data, prihlaseni, chyba) {
     odhlas: () => f.signOut(auth),
     // Transakce: když dva slibují naráz, druhý se spočítá znovu z čerstvých dat.
     archiv: async () => Object.fromEntries((await f.getDocs(f.collection(db, 'archiv'))).docs.map((x) => [x.id, x.data()])),
-    zmen: (uprav) => f.runTransaction(db, async (t) => {
+    zmen: (uprav) => odlozStara().then(() => f.runTransaction(db, async (t) => {
       const s = await t.get(ref);
       const v = uklid(uprav(spoj(s.data())), Date.now());
       t.set(ref, v.stav);
       for (const [id, o] of Object.entries(v.archiv)) t.set(f.doc(db, 'archiv', id), o);
-    }),
+    })),
   };
 }
 

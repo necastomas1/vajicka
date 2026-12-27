@@ -38,15 +38,26 @@ Tyhle údaje nejsou tajné, smí být ve veřejném repozitáři. Data chrání 
 
 ## Jak to počítá
 
-- Volná vejce = vejce doma + očekávaná snáška − domácí spotřeba − všechny sliby.
+- Volná vejce = vejce doma + očekávaná snáška − všechny sliby. Odepsaná vejce (doma, rozdáno, rozbité) se odečtou hned.
+- Zapsaný sběr nahradí pro ten den průměr. Dny bez zápisu se počítají průměrem.
 - Na den předání se počítají jen vejce sebraná nejpozději den předem. Co slepice snesou dnes, jde slíbit až na zítra.
-- Když vejce doma přepočítáš po sběru a vybereš „Ano, je“, jdou dnešní vejce slíbit hned.
+- Jakmile zapíšeš dnešní sběr, jdou dnešní vejce slíbit hned.
 - Vejce slíbená na později nejdou slíbit na dřív, pokud by pak chyběla.
 - Nevyzvednutý slib dál drží vejce, dokud ho neodškrtneš nebo nezrušíš.
 - Výhled je odhad z průměru. Jednou týdně zadej skutečný počet, appka to po 7 dnech připomene.
-- Když slepice snesou víc než průměr, přidej na Přehledu jen vejce navíc. Stejně jde ubrat chybějící a rozbitá.
 - Vyřízené a zaplacené sliby se po 30 dnech přesunou do archivu v databázi.
 - Bez internetu nejde slib uložit. Je to schválně, jinak by se zase slibovalo dvakrát.
+
+## Denní zápis, krmivo a slepice
+
+- **Přehled → Zapsat dnešní sběr a krmení.** Jednou denně posbíraná vejce a počet odměrek. Včerejší krmení je předvyplněné. Vynechaný den jde doplnit zpětně.
+- **Náklady → Krmivo.** Každé krmivo má vlastní zásobu a váhu odměrky. Nákup zapiš přes **Naskladnit**, skutečný zbytek občas přes **Srovnat sklad**.
+- Krmivo jde do nákladů podle toho, co se zkrmilo, v průměrné ceně z nákupů. Stejný nákup už nezapisuj mezi náklady, počítal by se dvakrát.
+- Zapomenuté krmení se odhadne z posledních zápisů, nejdéle na 14 dní.
+- Porovnání krmiv potřebuje aspoň 14 zapsaných dní. První týden po změně se do snášky nebere, krmivo se projeví se zpožděním.
+- **Náklady → Slepice.** Každý nákup je vlastní skupina, stáří se počítá samo. Úbytek se odečte ze zvolené skupiny.
+- **Odepsat vejce** na Přehledu eviduje, kolik jste snědli, rozdali nebo rozbili. Do zisku se to nepočítá.
+- **Co je nového** na Přehledu ukazuje sliby a vydaná vejce zapsané na jiném telefonu. Zprávy na zamčený telefon zatím nechodí.
 
 ## Náklady a vyhodnocení
 
