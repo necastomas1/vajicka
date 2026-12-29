@@ -19,7 +19,7 @@ export const vychoziStav = (den) => ({
   cena: 0,
   lide: [],
   ucty: {}, // jméno -> číslo účtu pro QR platbu
-  sliby: {},
+  sliby: {}, // {jmeno, zakaznik, kusu, den, odpo (až odpoledne, počítá i s dnešní snáškou), azBudou, cena, poznamka, kdo, dovoz, zaplaceno, predano, vytvoreno}
   opakovani: {}, // {zakaznik, jmeno, kusu, dnu, dalsi, cena, poznamka, kdo}; dalsi = první den, který ještě není zapsaný jako slib
   upravy: {}, // vejce nad průměr (+) nebo pod něj a rozbitá (−): {kusu, den, cas, poznamka, kdo}
   rozvozy: {}, // den -> {kdo, poradi (jen ruční), naklad}
@@ -81,28 +81,37 @@ export function budouci(stav, az) {
 // Je dnešní sběr už v zásobě? Pak se zítra nesmí přičíst podruhé.
 export const sberZapocten = (stav, den) => zapsano(stav, den) || (stav.zasoba?.den === den && !stav.zasoba.bezSberu);
 
-// Volná vejce pro každý den od dneška. Počítají se jen vejce sebraná nejpozději den předem. Vejce slíbená na později už se
-// nepočítají jako volná ani dřív, proto minimum přes všechny další dny.
+// Volná vejce pro každý den od dneška. Den má dvě části:
+//   ráno      = jen vejce sebraná nejpozději den předem (volnych)
+//   odpoledne = k tomu i to, co slepice ten den teprve snesou, takže s rizikem (volnychOdpo); platí pro sliby s odpo: true
+// Vejce slíbená na později už se nepočítají jako volná ani dřív, proto minimum přes všechny další části dne.
+// riziko = kolik z odpoledních slibů stojí na vejcích, která ještě nejsou snesená.
 export function vyhled(stav, den, bezSlibu = null) {
-  const sliby = Object.entries(stav.sliby).filter(([id, s]) => !s.predano && id !== bezSlibu);
-  const naDen = {};
-  for (const [, s] of sliby) {
-    const d = s.den < den ? den : s.den; // nevyzvednuté se počítá jako na dnešek
-    naDen[d] = (naDen[d] || 0) + s.kusu;
+  const naRano = {}, naOdpo = {}, sebrano = sberZapocten(stav, den);
+  const pridej = (d, kusu, odpo) => {
+    const kam = odpo && d >= den ? naOdpo : naRano, x = d < den ? den : d; // nevyzvednuté se počítá jako na dnešek
+    kam[x] = (kam[x] || 0) + kusu;
+  };
+  let predanoOdpo = 0; // dnes odpoledne předané, i když sběr ještě nikdo nezapsal
+  for (const [id, s] of Object.entries(stav.sliby)) {
+    if (!s.predano) { if (id !== bezSlibu) pridej(s.den, s.kusu, s.odpo); }
+    else if (s.odpo && !sebrano && s.predano > (stav.zasoba?.cas || 0) && denCasu(s.predano) === den) predanoOdpo += s.kusu;
   }
-  for (const { r, den: x } of budouci(stav, plusDny(den, DNU_NEJVIC))) { const d = x < den ? den : x; naDen[d] = (naDen[d] || 0) + r.kusu; }
+  for (const { r, den: x } of budouci(stav, plusDny(den, DNU_NEJVIC))) pridej(x, r.kusu, r.odpo);
   const dny = [];
-  let zbyva = zasobaDnes(stav, den);
+  let zbyva = zasobaDnes(stav, den) + predanoOdpo;
   for (let i = 0, d = den; i <= DNU_NEJVIC; i++, d = plusDny(d, 1)) {
-    if (i > 1 || (i && !sberZapocten(stav, den))) zbyva += prirustek(stav, plusDny(d, -1));
-    zbyva -= naDen[d] || 0;
-    dny.push({ den: d, zbyva, slibeno: naDen[d] || 0 });
+    const rano = zbyva - (naRano[d] || 0), snese = i || !sebrano ? prirustek(stav, d) : 0, chce = naOdpo[d] || 0, uz = i ? 0 : predanoOdpo;
+    const odpo = zbyva = rano + snese - chce - uz;
+    dny.push({ den: d, rano, odpo, slibeno: (naRano[d] || 0) + chce, riziko: i || !sebrano ? Math.min(chce, Math.max(0, Math.ceil(chce + uz - Math.max(0, rano) - 1e-6))) : 0 });
   }
   let min = Infinity;
+  const volne = (n) => Math.max(0, Math.floor(n + 1e-6)), chybi = (n) => Math.max(0, Math.ceil(-n - 1e-6));
   for (let i = dny.length - 1; i >= 0; i--) {
-    min = Math.min(min, dny[i].zbyva);
-    dny[i].volnych = Math.max(0, Math.floor(min + 1e-6));
-    dny[i].chybi = Math.max(0, Math.ceil(-dny[i].zbyva - 1e-6));
+    const x = dny[i];
+    min = Math.min(min, x.odpo); x.volnychOdpo = volne(min);
+    min = Math.min(min, x.rano); x.volnych = volne(min);
+    x.chybi = Math.max(chybi(x.rano), chybi(x.odpo)); x.chybiOdpo = !chybi(x.rano) && !!chybi(x.odpo);
   }
   return dny;
 }
@@ -139,7 +148,7 @@ export function zapisOpakovane(stav, ted) {
   for (const { id, r, den } of budouci(stav, az)) {
     while (pouzite.has(Math.floor(cas / 1000))) cas += 1000;
     pouzite.add(Math.floor(cas / 1000));
-    sliby[`${id}-${den}`] = { jmeno: r.jmeno, zakaznik: r.zakaznik, kusu: r.kusu, den, azBudou: false, cena: r.cena, poznamka: r.poznamka, kdo: r.kdo, zaplaceno: false, predano: 0, vytvoreno: cas, opak: id, dovoz: !!r.dovoz };
+    sliby[`${id}-${den}`] = { jmeno: r.jmeno, zakaznik: r.zakaznik, kusu: r.kusu, den, azBudou: false, cena: r.cena, poznamka: r.poznamka, kdo: r.kdo, zaplaceno: false, predano: 0, vytvoreno: cas, opak: id, dovoz: !!r.dovoz, odpo: !!r.odpo };
     opakovani[id] = { ...opakovani[id], dalsi: plusDny(den, r.dnu) };
   }
   return { ...stav, sliby, opakovani };
@@ -179,13 +188,21 @@ export function overZalohu(o) {
   return ok ? v : null;
 }
 
-// Vyjde slib? Vrací i nejbližší den, kdy to půjde (nebo null).
-export function posud(stav, den, { kusu, naDen, bezSlibu = null }) {
+// Vyjde slib? nejblizsi = nejbližší jistý den, nejblizsiOdpo = nejbližší odpoledne s rizikem (nebo null).
+// riziko = kolik vajec musí slepice ten den teprve snést na odpolední sliby, když se přidá i tenhle; rizikoPred = bez něj.
+export function posud(stav, den, { kusu, naDen, odpo = false, bezSlibu = null }) {
   const dny = vyhled(stav, den, bezSlibu);
   const chteny = naDen && naDen > den ? naDen : den;
-  const v = dny.find((x) => x.den === chteny);
-  const nejblizsi = (dny.find((x) => x.den >= chteny && x.volnych >= kusu) || {}).den || null;
-  return { vyjde: !!v && v.volnych >= kusu, volnych: v ? v.volnych : 0, nejblizsi };
+  const v = dny.find((x) => x.den === chteny), volnych = v ? (odpo ? v.volnychOdpo : v.volnych) : 0, vyjde = !!v && volnych >= kusu;
+  const prvni = (kde) => (dny.find((x) => x.den >= chteny && x[kde] >= kusu) || {}).den || null;
+  const po = vyjde ? vyhled({ ...stav, sliby: { ...stav.sliby, _: { kusu, den: chteny, odpo, predano: 0 } } }, den, bezSlibu) : null;
+  return { vyjde, volnych, volnychOdpo: v ? v.volnychOdpo : 0, nejblizsi: prvni('volnych'), nejblizsiOdpo: prvni('volnychOdpo'), riziko: po ? po.find((x) => x.den === chteny).riziko : 0, rizikoPred: v ? v.riziko : 0 };
+}
+
+// Nejslabší zapsaný sběr za posledních 14 dnů, nebo null, když je zápisů málo.
+export function nejslabsiSber(stav, den) {
+  const v = skutecnaSnaska(stav, den, 14).filter((x) => !x.odhad).map((x) => x.kusu);
+  return v.length >= 3 ? Math.min(...v) : null;
 }
 
 export const denCasu = (cas) => {

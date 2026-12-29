@@ -58,6 +58,7 @@ button:disabled{opacity:.45;cursor:default}
 .d{display:grid;grid-template-columns:74px 1fr 82px;gap:10px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 0;text-align:left;font-weight:400}
 .d b{font-variant-numeric:tabular-nums;text-align:right;font-weight:800}.d b small{font-weight:400;font-size:13px}
 .bar{height:16px;border-radius:8px;background:var(--soft);display:block;overflow:hidden}.bar i{display:block;height:100%;background:var(--yolk);border-radius:8px}
+.bar{display:flex}.bar i{flex:none}.bar i.r{border-radius:0 8px 8px 0;background:repeating-linear-gradient(115deg,var(--yolk) 0 3px,transparent 3px 8px)}.bar i:not(:last-child){border-radius:8px 0 0 8px}.d b span{display:block;font-weight:400;font-size:13px;color:var(--mut)}
 .d em{font-style:normal;font-size:13px;color:var(--mut);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
 .s{border-bottom:1px solid var(--line);padding:12px 0}
 .s .t{display:flex;justify-content:space-between;gap:12px;width:100%;border:0;padding:0;background:none;text-align:left;font-weight:400;min-height:44px;align-items:flex-start;border-radius:4px}
@@ -78,7 +79,7 @@ nav .hl{background:var(--yolk);font-size:16px;font-weight:800;border-radius:14px
   <section id="v-prehled">
     <div class="hero"><div class="w" id="hero"></div></div>
     <div class="w"><div id="alerty"></div><div id="predat"></div><div id="prebytek"></div>
-      <div id="dnyT"><h2>Dalších 14 dní</h2><p class="mut">Kolik ještě můžeš slíbit. Počítají se jen vejce sebraná nejpozději den předem. Klepni na den a slib rovnou zapíšeš.</p></div>
+      <div id="dnyT"><h2>Dalších 14 dní</h2><p class="mut">Velké číslo je jistota: vejce sebraná nejpozději den předem. „Odpo.“ počítá i s tím, co slepice ten den teprve snesou. Klepni na den a slib rovnou zapíšeš.</p></div>
       <div class="dny" id="dny"></div>
       <style>
 .gr{position:relative;height:150px;display:flex;align-items:flex-end;gap:2px;margin-top:26px;border-bottom:1.5px solid var(--line)}.gr i{flex:1;background:var(--yolk);border-radius:4px 4px 0 0;min-height:1px}.gr i.od{opacity:.4}
@@ -162,6 +163,7 @@ dialog h2{margin:0}.top{display:flex;justify-content:space-between;align-items:c
 #verdikt,#qV{border-radius:14px;padding:12px 14px;margin-top:16px;background:var(--soft);font-weight:600}#verdikt.ne,#qV.ne{background:light-dark(#fdeae7,#46211b)}
 .nas:not(:empty){border:1px solid var(--line);border-radius:12px;margin-top:6px;overflow:hidden}.nas button{display:block;width:100%;border:0;border-radius:0;text-align:left;background:none;padding:10px 14px;min-height:46px;font-weight:600;overflow-wrap:anywhere}.nas button+button{border-top:1px solid var(--line)}.nas p{padding:10px 14px;margin:0}
 #cestaT{border-radius:14px;padding:12px 14px;margin-top:10px;background:var(--soft)}#cestaT.ne{background:light-dark(#fdeae7,#46211b)}#cestaT p{font-size:14px;margin-top:4px}
+#verdikt.riz{box-shadow:inset 0 0 0 2px var(--yolk)}#verdikt p{font-weight:400;font-size:14px;margin-top:4px}
 #verdikt button{width:100%;margin-top:10px}
 #toast{position:fixed;inset:auto 16px 100px;margin:auto;max-width:460px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;z-index:9;display:flex;gap:12px;justify-content:space-between;align-items:center}
 #toast button{background:none;border-color:currentColor;flex:none}
@@ -175,6 +177,8 @@ dialog h2{margin:0}.top{display:flex;justify-content:space-between;align-items:c
   <div class="ch" id="rychle"></div>
   <label>Na kdy</label><div class="seg" style="margin:0 0 8px"><button type="button" id="naDen">Na konkrétní den</button><button type="button" id="azBudou">Až budou</button></div>
   <input id="den" type="date" aria-label="Den předání">
+  <div id="castBox"><div class="seg" style="margin:8px 0 0"><button type="button" id="kdykoli">Kdykoli ten den</button><button type="button" id="odpoledne">Až odpoledne</button></div>
+  <p class="mut" id="castT" style="font-size:14px;margin-top:5px"></p></div>
   <div id="opakBox"><label for="opak">Opakovat</label><select id="opak"><option value="0">Neopakovat</option><option value="7">Každý týden</option><option value="14">Každé 2 týdny</option><option value="28">Každé 4 týdny</option></select></div>
   <div id="verdikt" role="status"></div>
   <label>Předání</label><div class="seg" style="margin:0"><button type="button" id="vyzvedne">Vyzvedne si</button><button type="button" id="dovezt">Dovézt</button></div>

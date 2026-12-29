@@ -136,7 +136,7 @@ export function chybiZapis(stav, den) {
 export function novinky(stav, od, telefon) {
   const v = [];
   for (const [id, s] of Object.entries(stav.sliby)) {
-    if (s.tel && s.tel !== telefon && !s.opak && s.vytvoreno > od) v.push({ co: 'slib', id, cas: s.vytvoreno, jmeno: s.jmeno, kusu: s.kusu, den: s.den, kdo: s.zapsal || s.kdo });
+    if (s.tel && s.tel !== telefon && !s.opak && s.vytvoreno > od) v.push({ co: 'slib', id, cas: s.vytvoreno, jmeno: s.jmeno, kusu: s.kusu, den: s.den, odpo: !!s.odpo, kdo: s.zapsal || s.kdo });
     if (s.telV && s.telV !== telefon && s.predano > od) v.push({ co: 'vydano', id, cas: s.predano, jmeno: s.jmeno, kusu: s.kusu, den: s.den, kdo: s.vydal || '' });
   }
   return v.sort((a, b) => b.cas - a.cas);

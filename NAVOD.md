@@ -42,6 +42,8 @@ Tyhle údaje nejsou tajné, smí být ve veřejném repozitáři. Data chrání 
 - Zapsaný sběr nahradí pro ten den průměr. Dny bez zápisu se počítají průměrem.
 - Na den předání se počítají jen vejce sebraná nejpozději den předem. Co slepice snesou dnes, jde slíbit až na zítra.
 - Jakmile zapíšeš dnešní sběr, jdou dnešní vejce slíbit hned.
+- **Až odpoledne:** u slibu na konkrétní den jde zvolit, že si zákazník přijde až odpoledne. Pak se počítá i s tím, co slepice ten den teprve snesou (podle průměru). Appka ukáže, kolik vajec riskuješ, a porovná to s nejslabším sběrem za poslední 2 týdny.
+- V den předání Přehled připomene, kolik vajec musí slepice ještě snést. Po zápisu sběru hned uvidíš, jestli to vyšlo, případně komu dát vědět.
 - Vejce slíbená na později nejdou slíbit na dřív, pokud by pak chyběla.
 - Nevyzvednutý slib dál drží vejce, dokud ho neodškrtneš nebo nezrušíš.
 - Výhled je odhad z průměru. Jednou týdně zadej skutečný počet, appka to po 7 dnech připomene.
